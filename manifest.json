@@ -1,8 +1,8 @@
 {
-  "name": "Agenda — Hotel Pet Miuky",
-  "short_name": "Agenda Miuky",
-  "description": "Controle de hospedagem e day care do Hotel Pet Miuky",
+  "name": "Agenda Miuky",
+  "short_name": "Miuky",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#E1F0E7",
