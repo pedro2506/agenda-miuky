@@ -141,7 +141,12 @@
     .msg--ok { background: var(--emerald-soft); color: var(--emerald-dark); }
 
     /* ===== App ===== */
-    .app { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 5.5rem; }
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(5.5rem + 44px); /* altura da tabbar + folga da barra Netlify */
+}
 
     .topbar {
       background: var(--emerald-dark);
@@ -221,17 +226,17 @@
 
     /* ===== Abas inferiores ===== */
     .tabbar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--white);
-      border-top: 1px solid #E2EBE4;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding-bottom: env(safe-area-inset-bottom);
-      z-index: 20;
-    }
+  position: fixed;
+  bottom: 44px;              /* sobe a barra pra ficar acima do selo do Netlify */
+  left: 0;
+  right: 0;
+  background: var(--white);
+  border-top: 1px solid #E2EBE4;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 20;
+}
 
     .tabbar button {
       background: transparent;
