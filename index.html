@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E5A38" />
+  <title>Agenda — Hotel Pet Miuky</title>
+  <style>
+    :root {
+      --emerald: #287348;
+      --emerald-dark: #1E5A38;
+      --emerald-soft: #E1F0E7;
+      --cream: #FBF6EC;
+      --white: #FFFFFF;
+      --sun: #F2B93B;
+      --sun-soft: #FCEBC5;
+      --coral: #F07858;
+      --ink: #1F3527;
+      --ink-muted: #5A6B5F;
+      --danger: #C0392B;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(31, 53, 39, 0.10);
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--emerald-soft);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 1rem; }
+
+    [hidden] { display: none !important; }
+
+    /* ===== Login ===== */
+    .login-screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: linear-gradient(160deg, var(--emerald-soft) 0%, var(--cream) 100%);
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 2rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .login-box h1 {
+      font-size: 1.35rem;
+      color: var(--emerald-dark);
+      margin-bottom: 0.25rem;
+    }
+
+    .login-box p {
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .field { margin-bottom: 1rem; }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 0.8rem 0.9rem;
+      border: 2px solid #D6E3DA;
+      border-radius: 12px;
+      background: var(--white);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--emerald);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      border-radius: 999px;
+      padding: 0.9rem 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+      width: 100%;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn--primary { background: var(--emerald); color: var(--cream); }
+    .btn--gold { background: var(--sun); color: var(--ink); }
+    .btn--ghost { background: transparent; color: var(--emerald-dark); border: 2px solid var(--emerald); }
+    .btn--danger { background: var(--danger); color: var(--white); }
+
+    .msg {
+      margin-top: 0.9rem;
+      font-size: 0.88rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .msg.is-visible { display: block; }
+    .msg--error { background: #FDECEA; color: var(--danger); }
+    .msg--ok { background: var(--emerald-soft); color: var(--emerald-dark); }
+
+    /* ===== App ===== */
+    .app { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 5.5rem; }
+
+    .topbar {
+      background: var(--emerald-dark);
+      color: var(--cream);
+      padding: 0.9rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-title { font-weight: 700; font-size: 1rem; }
+
+    .topbar button {
+      background: transparent;
+      border: 1px solid rgba(251, 246, 236, 0.5);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main { padding: 1rem; max-width: 720px; margin: 0 auto; width: 100%; }
+
+    .tab-panel h2 {
+      font-size: 1.25rem;
+      color: var(--emerald-dark);
+      margin-bottom: 0.9rem;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .actions .btn { padding: 1.1rem 0.75rem; font-size: 0.98rem; }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 0.75rem;
+    }
+
+    .card-title { font-weight: 700; color: var(--emerald-dark); }
+
+    .card-meta { font-size: 0.85rem; color: var(--ink-muted); margin-top: 0.15rem; }
+
+    .card-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      white-space: nowrap;
+    }
+
+    .pill--gold { background: var(--sun-soft); color: #8A6A12; }
+    .pill--danger { background: #FDECEA; color: var(--danger); }
+
+    .empty { color: var(--ink-muted); font-size: 0.9rem; padding: 0.75rem 0.25rem; }
+
+    .card-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+
+    .card-actions .btn { padding: 0.55rem 0.9rem; font-size: 0.85rem; width: auto; }
+
+    /* ===== Abas inferiores ===== */
+    .tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--white);
+      border-top: 1px solid #E2EBE4;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 20;
+    }
+
+    .tabbar button {
+      background: transparent;
+      border: none;
+      padding: 0.65rem 0.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #8A9A8E;
+      cursor: pointer;
+    }
+
+    .tabbar button.is-active { color: var(--emerald-dark); }
+
+    .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ===== Modal ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 35, 26, 0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 0;
+    }
+
+    .modal {
+      background: var(--white);
+      width: 100%;
+      max-width: 520px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 1.25rem 1.1rem calc(1.25rem + env(safe-area-inset-bottom));
+    }
+
+    .modal h3 { color: var(--emerald-dark); font-size: 1.15rem; margin-bottom: 0.9rem; }
+
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem; }
+
+    .checkbox-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--ink-muted); margin-bottom: 0.9rem; }
+
+    .checkbox-row input { width: auto; }
+
+    .calendar-day { margin-bottom: 0.75rem; }
+
+    .calendar-day h4 { font-size: 0.95rem; color: var(--emerald-dark); }
+
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; }
+      .modal { border-radius: 22px; }
+      .actions .btn { padding: 1.35rem 1rem; font-size: 1.05rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== LOGIN ===== -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-box">
+      <h1>Agenda do Hotel</h1>
+      <p>Hotel Pet Miuky — acesso restrito</p>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="checkbox-row">
+          <input id="rememberMe" type="checkbox" checked />
+          <label for="rememberMe" style="margin:0;text-transform:none;letter-spacing:0;font-weight:500;">Continuar conectado neste aparelho</label>
+        </div>
+        <button class="btn btn--primary" type="submit" id="loginBtn">Entrar</button>
+        <div class="msg msg--error" id="loginMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== APP ===== -->
+  <div class="app" id="app" hidden>
+    <header class="topbar">
+      <span class="topbar-title">Agenda — Hotel Pet Miuky</span>
+      <button type="button" id="logoutBtn">Sair</button>
+    </header>
+
+    <main>
+      <!-- HOME -->
+      <section class="tab-panel" id="panel-home">
+        <h2>Home</h2>
+        <div class="actions">
+          <button class="btn btn--primary" type="button" id="addEntryBtn">+ Nova entrada</button>
+          <button class="btn btn--gold" type="button" id="addExitBtn">Registrar saída</button>
+        </div>
+        <h2 style="font-size:1rem;">No hotel agora</h2>
+        <div id="homeList"></div>
+      </section>
+
+      <!-- RESERVAS -->
+      <section class="tab-panel" id="panel-reservas" hidden>
+        <h2>Reservas</h2>
+        <div id="reservasList"></div>
+      </section>
+
+      <!-- PETS -->
+      <section class="tab-panel" id="panel-pets" hidden>
+        <h2>Pets</h2>
+        <div class="actions">
+          <button class="btn btn--ghost" type="button" id="addPetBtn">+ Novo pet</button>
+        </div>
+        <div id="petsList"></div>
+      </section>
+
+      <!-- TUTORES -->
+      <section class="tab-panel" id="panel-tutores" hidden>
+        <h2>Tutores</h2>
+        <div class="actions">
+          <button class="btn btn--ghost" type="button" id="addTutorBtn">+ Novo tutor</button>
+        </div>
+        <div id="tutoresList"></div>
+      </section>
+
+      <!-- CALENDÁRIO -->
+      <section class="tab-panel" id="panel-calendario" hidden>
+        <h2>Calendário</h2>
+        <div id="calendarioList"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Navegação">
+      <button type="button" data-tab="home" class="is-active">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" /></svg>
+        Home
+      </button>
+      <button type="button" data-tab="reservas">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+        Reservas
+      </button>
+      <button type="button" data-tab="pets">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+        Pets
+      </button>
+      <button type="button" data-tab="tutores">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2 21c0-3.5 3-5.5 7-5.5s7 2 7 5.5" /><path d="M17 11a3 3 0 1 0-2-5.2M22 21c0-2.8-1.8-4.4-4.2-5" /></svg>
+        Tutores
+      </button>
+      <button type="button" data-tab="calendario">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2M14 18h2" /></svg>
+        Calendário
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script type="module">
+    const SUPABASE_URL = "https://xzvwoijcuqucfnljuyef.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Zn4Nz53GX7aZM8eBqNPruQ_Hq6k3TpY";
+
+    // ===== Sessão (Auth direto via REST) =====
+    const STORAGE_KEY = "miuky_agenda_session";
+    let session = null;
+
+    function saveSession(s) {
+      session = s;
+      if (s) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      else localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function loadSession() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }
+      catch { return null; }
+    }
+
+    async function signIn(email, password) {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error_description || data.msg || "Falha no login");
+      return data;
+    }
+
+    async function signOut() {
+      if (session?.access_token) {
+        try {
+          await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+            method: "POST",
+            headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` }
+          });
+        } catch { /* ignora */ }
+      }
+      saveSession(null);
+    }
+
+    function isExpired() {
+      return session?.expires_at ? Date.now() / 1000 >= session.expires_at - 30 : false;
+    }
+
+    async function tryRefresh() {
+      if (!session?.refresh_token) return false;
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      saveSession(data);
+      return true;
+    }
+
+    // ===== Helpers REST =====
+    async function api(path, options = {}) {
+      if (!session) throw new Error("Sem sessão");
+      if (isExpired()) await tryRefresh();
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...options,
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) { saveSession(null); showLogin(); throw new Error("Sessão expirada"); }
+      if (!res.ok) throw new Error((await res.text()) || "Erro na API");
+      const txt = await res.text();
+      return txt ? JSON.parse(txt) : null;
+    }
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function fmtDateTime(v) {
+      if (!v) return "—";
+      const d = new Date(v);
+      return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function fmtDate(v) {
+      if (!v) return "—";
+      const d = new Date(v.includes("T") ? v : v + "T12:00:00");
+      return d.toLocaleDateString("pt-BR");
+    }
+
+    function isoNowLocal() {
+      const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+    }
+
+    function empty(el, text) { el.innerHTML = `<div class="empty">${esc(text)}</div>`; }
+
+    // ===== Elementos =====
+    const loginScreen = document.getElementById("loginScreen");
+    const app = document.getElementById("app");
+    const loginForm = document.getElementById("loginForm");
+    const loginMsg = document.getElementById("loginMsg");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modal = document.getElementById("modal");
+
+    function showLogin() {
+      app.hidden = true;
+      loginScreen.hidden = false;
+    }
+
+    function showApp() {
+      loginScreen.hidden = true;
+      app.hidden = false;
+      openTab("home");
+    }
+
+    function openModal(html) {
+      modal.innerHTML = html;
+      modalBackdrop.hidden = false;
+    }
+
+    function closeModal() {
+      modalBackdrop.hidden = true;
+      modal.innerHTML = "";
+    }
+
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    // ===== Login =====
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.classList.remove("is-visible");
+      const btn = document.getElementById("loginBtn");
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const remember = document.getElementById("rememberMe").checked;
+
+      btn.disabled = true;
+      btn.textContent = "Entrando...";
+      try {
+        const s = await signIn(email, password);
+        saveSession(s);
+        if (!remember) { session = s; } // sessão em memória apenas nesta aba
+        showApp();
+      } catch (err) {
+        loginMsg.textContent = err.message || "E-mail ou senha incorretos.";
+        loginMsg.classList.add("is-visible");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut();
+      showLogin();
+    });
+
+    // ===== Abas =====
+    const panels = {
+      home: document.getElementById("panel-home"),
+      reservas: document.getElementById("panel-reservas"),
+      pets: document.getElementById("panel-pets"),
+      tutores: document.getElementById("panel-tutores"),
+      calendario: document.getElementById("panel-calendario")
+    };
+
+    function openTab(name) {
+      Object.values(panels).forEach(p => p.hidden = true);
+      panels[name].hidden = false;
+      document.querySelectorAll(".tabbar button").forEach(b => {
+        b.classList.toggle("is-active", b.dataset.tab === name);
+      });
+
+      if (name === "home") loadHome();
+      if (name === "reservas") loadReservas();
+      if (name === "pets") loadPets();
+      if (name === "tutores") loadTutores();
+      if (name === "calendario") loadCalendario();
+    }
+
+    document.querySelectorAll(".tabbar button").forEach(btn => {
+      btn.addEventListener("click", () => openTab(btn.dataset.tab));
+    });
+
+    // ===== HOME =====
+    async function loadHome() {
+      const el = document.getElementById("homeList");
+      empty(el, "Carregando...");
+      try {
+        const rows = await api("v_ocupacao_hoje?presente_agora=eq.true&select=*");
+        if (!rows || rows.length === 0) { empty(el, "Nenhum pet no hotel agora."); return; }
+        el.innerHTML = rows.map(r => `
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <div class="card-title">${esc(r.pet)}</div>
+                <div class="card-meta">Tutor: ${esc(r.tutor || "—")}</div>
+                <div class="card-meta">Entrada: ${esc(fmtDateTime(r.entrada))}</div>
+                <div class="card-meta">Saída prevista: ${r.saida ? esc(fmtDateTime(r.saida)) : "<em>em aberto</em>"}</div>
+              </div>
+              <div style="text-align:right;">
+                <span class="pill">${esc(r.porte === "P" ? "Pequeno" : r.porte === "M" ? "Médio" : "Grande")}</span><br>
+                <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}" style="margin-top:0.35rem;">${esc(r.tipo_servico)}</span>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    // ===== RESERVAS =====
+    async function loadReservas() {
+      const el = document.getElementById("reservasList");
+      empty(el, "Carregando...");
+      try {
+        const rows = await api("reservas?select=*,pets(nome),tutores(nome)&order=entrada.desc&limit=100");
+        if (!rows || rows.length === 0) { empty(el, "Nenhuma reserva cadastrada."); return; }
+        el.innerHTML = rows.map(r => `
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <div class="card-title">${esc(r.pets?.nome || "—")}</div>
+                <div class="card-meta">Tutor: ${esc(r.tutores?.nome || "—")}</div>
+                <div class="card-meta">${esc(fmtDateTime(r.entrada))} → ${r.saida ? esc(fmtDateTime(r.saida)) : "em aberto"}</div>
+                ${r.valor_combinado ? `<div class="card-meta">Valor combinado: R$ ${Number(r.valor_combinado).toFixed(2).replace(".", ",")}</div>` : ""}
+              </div>
+              <div style="text-align:right;">
+                <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}">${esc(r.tipo_servico)}</span>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    // ===== PETS =====
+    async function loadPets() {
+      const el = document.getElementById("petsList");
+      empty(el, "Carregando...");
+      try {
+        const rows = await api("pets?select=*,tutores(nome)&order=nome.asc");
+        if (!rows || rows.length === 0) { empty(el, "Nenhum pet cadastrado."); return; }
+        el.innerHTML = rows.map(p => `
+          <div class="card">
+            <div class="card-title">${esc(p.nome)}</div>
+            <div class="card-meta">Tutor: ${esc(p.tutores?.nome || "—")}</div>
+            <span class="pill" style="margin-top:0.5rem;">${esc(p.porte === "P" ? "Pequeno" : p.porte === "M" ? "Médio" : "Grande")}</span>
+          </div>
+        `).join("");
+      } catch (err) {
+        empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    // ===== TUTORES =====
+    async function loadTutores() {
+      const el = document.getElementById("tutoresList");
+      empty(el, "Carregando...");
+      try {
+        const rows = await api("tutores?select=*&order=nome.asc");
+        if (!rows || rows.length === 0) { empty(el, "Nenhum tutor cadastrado."); return; }
+        el.innerHTML = rows.map(t => `
+          <div class="card">
+            <div class="card-title">${esc(t.nome)}</div>
+            <div class="card-meta">${esc(t.telefone || "Sem telefone")}</div>
+          </div>
+        `).join("");
+      } catch (err) {
+        empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    // ===== CALENDÁRIO =====
+    async function loadCalendario() {
+      const el = document.getElementById("calendarioList");
+      empty(el, "Carregando...");
+      try {
+        const rows = await api("reservas?select=id,entrada,saida,pets(nome),tipo_servico&order=entrada.asc&limit=200");
+
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        const days = [];
+        for (let i = 0; i < 14; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          days.push(d);
+        }
+
+        const dayStrings = days.map(d => d.toISOString().slice(0, 10));
+
+        el.innerHTML = days.map((d, i) => {
+          const ds = dayStrings[i];
+          const presentes = (rows || []).filter(r => {
+            const ent = (r.entrada || "").slice(0, 10);
+            const sai = r.saida ? (r.saida || "").slice(0, 10) : null;
+            return ent <= ds && (!sai || sai >= ds);
+          });
+
+          const diaSemana = d.toLocaleDateString("pt-BR", { weekday: "long" });
+          const titulo = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+
+          return `
+            <div class="card calendar-day">
+              <h4>${esc(titulo)} <span style="font-weight:500;color:var(--ink-muted);font-size:0.82rem;text-transform:capitalize;">${esc(diaSemana)}</span></h4>
+              ${presentes.length === 0
+                ? `<div class="empty">Nenhum pet no hotel.</div>`
+                : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${p.tipo_servico === "Day Care" ? "Day Care" : "Hosp."})`).join(" · ")}</div>`
+              }
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    // ===== NOVA ENTRADA =====
+    document.getElementById("addEntryBtn").addEventListener("click", () => {
+      openModal(`
+        <h3>Nova entrada</h3>
+        <form id="entryForm">
+          <div class="field">
+            <label for="ePet">Pet</label>
+            <input id="ePet" type="text" placeholder="Ex.: Miuky" required />
+          </div>
+          <div class="field">
+            <label for="eTutor">Tutor</label>
+            <input id="eTutor" type="text" placeholder="Ex.: Agda" required />
+          </div>
+          <div class="field">
+            <label for="eTel">Telefone do tutor (opcional)</label>
+            <input id="eTel" type="tel" placeholder="(27) 99999-9999" />
+          </div>
+          <div class="field">
+            <label for="ePorte">Porte</label>
+            <select id="ePorte" required>
+              <option value="P">Pequeno (P)</option>
+              <option value="M">Médio (M)</option>
+              <option value="G">Grande (G)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="eTipo">Serviço</label>
+            <select id="eTipo" required>
+              <option value="Hospedagem">Hospedagem</option>
+              <option value="Day Care">Day Care</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="eEntrada">Entrada</label>
+            <input id="eEntrada" type="datetime-local" value="${isoNowLocal()}" required />
+          </div>
+          <div class="field">
+            <label for="eSaida">Saída (deixe em branco se em aberto)</label>
+            <input id="eSaida" type="datetime-local" />
+          </div>
+          <div class="field">
+            <label for="eValor">Valor combinado (opcional — sobrescreve a tabela)</label>
+            <input id="eValor" type="number" step="0.01" min="0" placeholder="Ex.: 250" />
+          </div>
+          <div class="msg msg--error" id="entryMsg"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn--ghost" id="cancelEntry">Cancelar</button>
+            <button type="submit" class="btn btn--primary" id="saveEntry">Salvar</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById("cancelEntry").addEventListener("click", closeModal);
+
+      document.getElementById("entryForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const errEl = document.getElementById("entryMsg");
+        const saveBtn = document.getElementById("saveEntry");
+
+        const petNome = document.getElementById("ePet").value.trim();
+        const tutorNome = document.getElementById("eTutor").value.trim();
+        const tel = document.getElementById("eTel").value.trim();
+        const porte = document.getElementById("ePorte").value;
+        const tipo = document.getElementById("eTipo").value;
+        const entrada = document.getElementById("eEntrada").value;
+        const saida = document.getElementById("eSaida").value || null;
+        const valor = document.getElementById("eValor").value;
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Salvando...";
+
+        try {
+          // Aviso de bloqueio no período
+          const bloqueios = await api(`bloqueios?select=data_inicio,data_fim&data_inicio=lte.${(saida || entrada).slice(0, 10)}&data_fim=gte.${entrada.slice(0, 10)}`);
+
+          // Tutor existente por nome, senão cria
+          let tutor = (await api(`tutores?nome=eq.${encodeURIComponent(tutorNome)}&limit=1`))?.[0];
+          if (!tutor) {
+            tutor = (await api("tutores", {
+              method: "POST",
+              body: JSON.stringify({ nome: tutorNome, telefone: tel || null })
+            }))?.[0];
+          }
+
+          // Pet existente por nome + tutor, senão cria
+          let pet = (await api(`pets?nome=eq.${encodeURIComponent(petNome)}&tutor_id=eq.${tutor.id}&limit=1`))?.[0];
+          if (!pet) {
+            pet = (await api("pets", {
+              method: "POST",
+              body: JSON.stringify({ nome: petNome, tutor_id: tutor.id, porte })
+            }))?.[0];
+          } else if (pet.porte !== porte) {
+            await api(`pets?id=eq.${pet.id}`, { method: "PATCH", body: JSON.stringify({ porte }) });
+          }
+
+          await api("reservas", {
+            method: "POST",
+            body: JSON.stringify({
+              pet_id: pet.id,
+              tutor_id: tutor.id,
+              tipo_servico: tipo,
+              entrada: entrada.length === 16 ? entrada + ":00" : entrada,
+              saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
+              porte,
+              valor_combinado: valor !== "" ? Number(valor) : null
+            })
+          });
+
+          closeModal();
+          loadHome();
+
+          if (bloqueios && bloqueios.length > 0) {
+            openModal(`
+              <h3>Atenção: período bloqueado</h3>
+              <p style="color:var(--ink-muted);font-size:0.92rem;margin-bottom:1rem;">
+                A reserva foi salva, mas esse período coincide com um bloqueio cadastrado:
+              </p>
+              ${bloqueios.map(b => `<div class="card"><div class="card-meta">De ${esc(fmtDate(b.data_inicio))} até ${esc(fmtDate(b.data_fim))}</div></div>`).join("")}
+              <div class="modal-actions">
+                <button type="button" class="btn btn--primary" id="okBlock">Entendi</button>
+              </div>
+            `);
+            document.getElementById("okBlock").addEventListener("click", () => { closeModal(); openTab("home"); });
+          } else {
+            openTab("home");
+          }
+        } catch (err) {
+          errEl.textContent = err.message || "Erro ao salvar entrada.";
+          errEl.classList.add("is-visible");
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Salvar";
+        }
+      });
+    });
+
+    // ===== REGISTRAR SAÍDA =====
+    document.getElementById("addExitBtn").addEventListener("click", async () => {
+      openModal(`<h3>Registrar saída</h3><div id="exitList">Carregando...</div><div class="modal-actions"><button type="button" class="btn btn--ghost" id="cancelExit">Fechar</button></div>`);
+      document.getElementById("cancelExit").addEventListener("click", closeModal);
+
+      const listEl = document.getElementById("exitList");
+      try {
+        const rows = await api("v_ocupacao_hoje?presente_agora=eq.true&select=*");
+        if (!rows || rows.length === 0) {
+          listEl.innerHTML = `<div class="empty">Nenhum pet no hotel agora.</div>`;
+          return;
+        }
+        listEl.innerHTML = rows.map(r => `
+          <div class="card">
+            <div class="card-title">${esc(r.pet)}</div>
+            <div class="card-meta">Tutor: ${esc(r.tutor || "—")} · ${esc(fmtDateTime(r.entrada))}</div>
+            <div class="card-actions">
+              <button class="btn btn--primary exit-now" data-id="${esc(r.reserva_id)}">Saída agora</button>
+              <button class="btn btn--ghost exit-other" data-id="${esc(r.reserva_id)}">Outra data/hora</button>
+            </div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll(".exit-now").forEach(btn => {
+          btn.addEventListener("click", () => registrarSaida(btn.dataset.id, null));
+        });
+
+        listEl.querySelectorAll(".exit-other").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.id;
+            openModal(`
+              <h3>Saída em outra data/hora</h3>
+              <form id="exitDateForm">
+                <div class="field">
+                  <label for="exitWhen">Data e hora da saída</label>
+                  <input id="exitWhen" type="datetime-local" value="${isoNowLocal()}" required />
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn btn--ghost" id="cancelExitDate">Cancelar</button>
+                  <button type="submit" class="btn btn--primary">Confirmar</button>
+                </div>
+              </form>
+            `);
+            document.getElementById("cancelExitDate").addEventListener("click", closeModal);
+            document.getElementById("exitDateForm").addEventListener("submit", (ev) => {
+              ev.preventDefault();
+              registrarSaida(id, document.getElementById("exitWhen").value);
+            });
+          });
+        });
+      } catch (err) {
+        listEl.innerHTML = `<div class="empty">Erro: ${esc(err.message)}</div>`;
+      }
+    });
+
+    async function registrarSaida(reservaId, when) {
+      try {
+        const saida = when ? (when.length === 16 ? when + ":00" : when) : new Date().toISOString();
+        await api(`reservas?id=eq.${reservaId}`, { method: "PATCH", body: JSON.stringify({ saida }) });
+        closeModal();
+        loadHome();
+      } catch (err) {
+        alert("Erro ao registrar saída: " + err.message);
+      }
+    }
+
+    // ===== NOVO PET =====
+    document.getElementById("addPetBtn").addEventListener("click", async () => {
+      openModal(`<h3>Novo pet</h3><div id="petFormWrap">Carregando tutores...</div><div class="modal-actions"><button type="button" class="btn btn--ghost" id="cancelPet">Cancelar</button></div>`);
+      document.getElementById("cancelPet").addEventListener("click", closeModal);
+      const wrap = document.getElementById("petFormWrap");
+      try {
+        const tutores = await api("tutores?select=id,nome&order=nome.asc");
+        wrap.innerHTML = `
+          <form id="petForm">
+            <div class="field">
+              <label for="pNome">Nome do pet</label>
+              <input id="pNome" type="text" required />
+            </div>
+            <div class="field">
+              <label for="pTutor">Tutor</label>
+              <select id="pTutor" required>
+                ${(tutores || []).map(t => `<option value="${esc(t.id)}">${esc(t.nome)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label for="pPorte">Porte</label>
+              <select id="pPorte" required>
+                <option value="P">Pequeno (P)</option>
+                <option value="M">Médio (M)</option>
+                <option value="G">Grande (G)</option>
+              </select>
+            </div>
+            <button class="btn btn--primary" type="submit">Salvar</button>
+          </form>
+        `;
+        document.getElementById("petForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          try {
+            await api("pets", {
+              method: "POST",
+              body: JSON.stringify({
+                nome: document.getElementById("pNome").value.trim(),
+                tutor_id: document.getElementById("pTutor").value,
+                porte: document.getElementById("pPorte").value
+              })
+            });
+            closeModal();
+            loadPets();
+          } catch (err) { alert("Erro ao salvar pet: " + err.message); }
+        });
+      } catch (err) {
+        wrap.innerHTML = `<div class="empty">Erro: ${esc(err.message)}</div>`;
+      }
+    });
+
+    // ===== NOVO TUTOR =====
+    document.getElementById("addTutorBtn").addEventListener("click", () => {
+      openModal(`
+        <h3>Novo tutor</h3>
+        <form id="tutorForm">
+          <div class="field">
+            <label for="tNome">Nome</label>
+            <input id="tNome" type="text" required />
+          </div>
+          <div class="field">
+            <label for="tTel">Telefone (opcional)</label>
+            <input id="tTel" type="tel" placeholder="(27) 99999-9999" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn--ghost" id="cancelTutor">Cancelar</button>
+            <button type="submit" class="btn btn--primary">Salvar</button>
+          </div>
+        </form>
+      `);
+      document.getElementById("cancelTutor").addEventListener("click", closeModal);
+      document.getElementById("tutorForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        try {
+          await api("tutores", {
+            method: "POST",
+            body: JSON.stringify({
+              nome: document.getElementById("tNome").value.trim(),
+              telefone: document.getElementById("tTel").value.trim() || null
+            })
+          });
+          closeModal();
+          loadTutores();
+        } catch (err) { alert("Erro ao salvar tutor: " + err.message); }
+      });
+    });
+
+    // ===== Inicialização =====
+    (async function init() {
+      const stored = loadSession();
+      if (stored) {
+        saveSession(stored);
+        if (isExpired()) {
+          const ok = await tryRefresh();
+          if (!ok) { saveSession(null); showLogin(); return; }
+        }
+        showApp();
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+
+</html>
