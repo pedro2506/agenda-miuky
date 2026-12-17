@@ -1306,6 +1306,77 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
+
+        // Fluxo de recuperação de senha (link do e-mail com #access_token=...&type=recovery)
+          (async function checkRecovery() {
+            const hash = window.location.hash.replace(/^#/, "");
+            if (!hash) return;
+            const params = new URLSearchParams(hash);
+            const type = params.get("type");
+            const accessToken = params.get("access_token");
+            const refreshToken = params.get("refresh_token");
+            if (type !== "recovery" || !accessToken) return;
+
+            // guarda a sessão temporária de recovery e limpa o hash da URL
+            saveSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+              expires_at: Number(params.get("expires_at") || 0)
+            });
+            history.replaceState(null, "", window.location.pathname);
+
+            showLogin();
+            openModal(`
+        <h3>Definir nova senha</h3>
+        <form id="recoverForm">
+          <div class="field">
+            <label for="rPass1">Nova senha</label>
+            <input id="rPass1" type="password" minlength="6" required />
+          </div>
+          <div class="field">
+            <label for="rPass2">Repita a nova senha</label>
+            <input id="rPass2" type="password" minlength="6" required />
+          </div>
+          <div class="msg msg--error" id="recoverMsg"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn--ghost" id="cancelRecover">Cancelar</button>
+            <button type="submit" class="btn btn--primary" id="saveRecover">Salvar senha</button>
+          </div>
+        </form>
+      `);
+            document.getElementById("cancelRecover").addEventListener("click", () => { closeModal(); saveSession(null); });
+            document.getElementById("recoverForm").addEventListener("submit", async (ev) => {
+              ev.preventDefault();
+              const errEl = document.getElementById("recoverMsg");
+              errEl.classList.remove("is-visible");
+              const p1 = document.getElementById("rPass1").value;
+              const p2 = document.getElementById("rPass2").value;
+              if (p1 !== p2) {
+                errEl.textContent = "As senhas não são iguais.";
+                errEl.classList.add("is-visible");
+                return;
+              }
+              try {
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+                  method: "PUT",
+                  headers: {
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({ password: p1 })
+                });
+                if (!res.ok) throw new Error((await res.text()) || "Falha ao salvar senha");
+                closeModal();
+                saveSession(null);
+                alert("Senha atualizada. Faça login com a nova senha.");
+              } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.add("is-visible");
+              }
+            });
+          })();
+
   </script>
 </body>
 
