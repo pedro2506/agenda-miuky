@@ -862,8 +862,23 @@
 
         const start = new Date();
         start.setHours(0, 0, 0, 0);
+
+        let ultimaData = new Date(start);
+        (rows || []).forEach(r => {
+          const base = r.saida || r.entrada;
+          if (!base) return;
+          const d = new Date(base.includes("T") ? base : base + "T12:00:00");
+          d.setHours(0, 0, 0, 0);
+          if (d > ultimaData) ultimaData = d;
+        });
+
+        const diasTotais = Math.max(
+          14,
+          Math.ceil((ultimaData - start) / 86400000) + 1
+        );
+
         const days = [];
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < diasTotais; i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
           days.push(d);
