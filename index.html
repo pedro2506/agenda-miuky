@@ -21,7 +21,6 @@
       --white: #FFFFFF;
       --sun: #F2B93B;
       --sun-soft: #FCEBC5;
-      --coral: #F07858;
       --ink: #1F3527;
       --ink-muted: #5A6B5F;
       --danger: #C0392B;
@@ -195,11 +194,6 @@
       color: var(--danger);
     }
 
-    .msg--ok {
-      background: var(--emerald-soft);
-      color: var(--emerald-dark);
-    }
-
     .app {
       min-height: 100dvh;
       display: flex;
@@ -300,11 +294,6 @@
     .pill--gold {
       background: var(--sun-soft);
       color: #8A6A12;
-    }
-
-    .pill--danger {
-      background: #FDECEA;
-      color: var(--danger);
     }
 
     .empty {
@@ -582,7 +571,7 @@
 
   <script type="module">
     const SUPABASE_URL = "https://xzvwoijcuqucfnljuyef.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_Zn4Nz53GX7aZM8eBqNPruQ_Hq6k3TpY";
+    const SUPABASE_KEY = "COLE_AQUI_A_CHAVE_ANON_DO_PROJETO_DA_AGENDA";
 
     const STORAGE_KEY = "miuky_agenda_session";
     let session = null;
@@ -662,18 +651,28 @@
 
     function fmtDateTime(v) {
       if (!v) return "—";
-      const d = new Date(v);
+      const d = new Date(v.includes("T") ? v : v.replace(" ", "T"));
+      if (isNaN(d.getTime())) return "—";
       return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
     function fmtDate(v) {
       if (!v) return "—";
       const d = new Date(v.includes("T") ? v : v + "T12:00:00");
+      if (isNaN(d.getTime())) return "—";
       return d.toLocaleDateString("pt-BR");
     }
 
     function isoNowLocal() {
       const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+    }
+
+    function toInputDT(v) {
+      if (!v) return "";
+      const d = new Date(v.includes("T") ? v : v.replace(" ", "T"));
+      if (isNaN(d.getTime())) return "";
       const off = d.getTimezoneOffset();
       return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
     }
@@ -687,16 +686,8 @@
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modal = document.getElementById("modal");
 
-    function showLogin() {
-      app.hidden = true;
-      loginScreen.hidden = false;
-    }
-
-    function showApp() {
-      loginScreen.hidden = true;
-      app.hidden = false;
-      openTab("home");
-    }
+    function showLogin() { app.hidden = true; loginScreen.hidden = false; }
+    function showApp() { loginScreen.hidden = true; app.hidden = false; openTab("home"); }
 
     function openModal(html) {
       modal.innerHTML = html;
@@ -718,14 +709,12 @@
       const btn = document.getElementById("loginBtn");
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPassword").value;
-      const remember = document.getElementById("rememberMe").checked;
 
       btn.disabled = true;
       btn.textContent = "Entrando...";
       try {
         const s = await signIn(email, password);
         saveSession(s);
-        if (!remember) { /* sessão em memória nesta aba */ }
         showApp();
       } catch (err) {
         loginMsg.textContent = err.message || "E-mail ou senha incorretos.";
@@ -750,7 +739,10 @@
       bloqueios: document.getElementById("panel-bloqueios")
     };
 
+    let currentTab = "home";
+
     function openTab(name) {
+      currentTab = name;
       Object.values(panels).forEach(p => p.hidden = true);
       panels[name].hidden = false;
       document.querySelectorAll(".tabbar button").forEach(b => {
@@ -769,6 +761,9 @@
       btn.addEventListener("click", () => openTab(btn.dataset.tab));
     });
 
+    const porteLabel = (p) => p === "P" ? "Pequeno (P)" : p === "M" ? "Médio (M)" : p === "G" ? "Grande (G)" : "—";
+    const porteShort = (p) => p === "P" ? "P" : p === "M" ? "M" : p === "G" ? "G" : "?";
+
     async function loadHome() {
       const el = document.getElementById("homeList");
       empty(el, "Carregando...");
@@ -785,12 +780,19 @@
                 <div class="card-meta">Saída prevista: ${r.saida ? esc(fmtDateTime(r.saida)) : "<em>em aberto</em>"}</div>
               </div>
               <div style="text-align:right;">
-                <span class="pill">${esc(r.porte === "P" ? "Pequeno" : r.porte === "M" ? "Médio" : "Grande")}</span><br>
+                <span class="pill">${esc(porteLabel(r.porte))}</span><br>
                 <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}" style="margin-top:0.35rem;">${esc(r.tipo_servico)}</span>
               </div>
             </div>
+            <div class="card-actions">
+              <button class="btn btn--ghost edit-reserva" data-id="${esc(r.reserva_id)}">Editar reserva</button>
+            </div>
           </div>
         `).join("");
+
+        el.querySelectorAll(".edit-reserva").forEach(btn => {
+          btn.addEventListener("click", () => openEditReserva(btn.dataset.id));
+        });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
       }
@@ -811,15 +813,161 @@
                 <div class="card-meta">${esc(fmtDateTime(r.entrada))} → ${r.saida ? esc(fmtDateTime(r.saida)) : "em aberto"}</div>
                 ${r.valor_combinado ? `<div class="card-meta">Valor combinado: R$ ${Number(r.valor_combinado).toFixed(2).replace(".", ",")}</div>` : ""}
                 ${r.valor_diaria_especial ? `<div class="card-meta">Diária especial: R$ ${Number(r.valor_diaria_especial).toFixed(2).replace(".", ",")}</div>` : ""}
+                ${r.valor_pago ? `<div class="card-meta">Pago: R$ ${Number(r.valor_pago).toFixed(2).replace(".", ",")}</div>` : ""}
               </div>
               <div style="text-align:right;">
-                <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}">${esc(r.tipo_servico)}</span>
+                <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}">${esc(r.tipo_servico)}</span><br>
+                <span class="pill" style="margin-top:0.35rem;">${esc(porteShort(r.porte))}</span>
               </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn--primary edit-reserva" data-id="${esc(r.id)}">Editar</button>
+              <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
             </div>
           </div>
         `).join("");
+
+        el.querySelectorAll(".edit-reserva").forEach(btn => {
+          btn.addEventListener("click", () => openEditReserva(btn.dataset.id));
+        });
+        el.querySelectorAll(".pay-reserva").forEach(btn => {
+          btn.addEventListener("click", () => openPayReserva(btn.dataset.id));
+        });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    async function openEditReserva(id) {
+      try {
+        const rows = await api(`reservas?id=eq.${id}&select=*&limit=1`);
+        const r = rows?.[0];
+        if (!r) { alert("Reserva não encontrada."); return; }
+
+        openModal(`
+          <h3>Editar reserva</h3>
+          <form id="editReservaForm">
+            <div class="field">
+              <label for="erTipo">Serviço</label>
+              <select id="erTipo">
+                <option value="Hospedagem" ${r.tipo_servico === "Hospedagem" ? "selected" : ""}>Hospedagem</option>
+                <option value="Day Care" ${r.tipo_servico === "Day Care" ? "selected" : ""}>Day Care</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="erPorte">Porte</label>
+              <select id="erPorte">
+                <option value="P" ${r.porte === "P" ? "selected" : ""}>Pequeno (P)</option>
+                <option value="M" ${r.porte === "M" ? "selected" : ""}>Médio (M)</option>
+                <option value="G" ${r.porte === "G" ? "selected" : ""}>Grande (G)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="erEntrada">Entrada</label>
+              <input id="erEntrada" type="datetime-local" value="${toInputDT(r.entrada)}" required />
+            </div>
+            <div class="field">
+              <label for="erSaida">Saída (vazio = em aberto)</label>
+              <input id="erSaida" type="datetime-local" value="${toInputDT(r.saida)}" />
+            </div>
+            <div class="field">
+              <label for="erValor">Valor combinado (R$)</label>
+              <input id="erValor" type="number" step="0.01" min="0" value="${r.valor_combinado ?? ""}" />
+            </div>
+            <div class="field">
+              <label for="erDiaria">Diária especial (R$)</label>
+              <input id="erDiaria" type="number" step="0.01" min="0" value="${r.valor_diaria_especial ?? ""}" />
+            </div>
+            <div class="field">
+              <label for="erPago">Valor pago (R$)</label>
+              <input id="erPago" type="number" step="0.01" min="0" value="${r.valor_pago ?? ""}" />
+            </div>
+            <div class="field">
+              <label for="erObs">Observações</label>
+              <textarea id="erObs" rows="3">${esc(r.observacoes || "")}</textarea>
+            </div>
+            <div class="msg msg--error" id="editReservaMsg"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn--ghost" id="cancelEditReserva">Cancelar</button>
+              <button type="submit" class="btn btn--primary">Salvar</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById("cancelEditReserva").addEventListener("click", closeModal);
+
+        document.getElementById("editReservaForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const errEl = document.getElementById("editReservaMsg");
+          const entrada = document.getElementById("erEntrada").value;
+          const saida = document.getElementById("erSaida").value;
+          const valor = document.getElementById("erValor").value;
+          const diaria = document.getElementById("erDiaria").value;
+          const pago = document.getElementById("erPago").value;
+
+          const patch = {
+            tipo_servico: document.getElementById("erTipo").value,
+            porte: document.getElementById("erPorte").value,
+            entrada: entrada.length === 16 ? entrada + ":00" : entrada,
+            saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
+            valor_combinado: valor !== "" ? Number(valor) : null,
+            valor_diaria_especial: diaria !== "" ? Number(diaria) : null,
+            valor_pago: pago !== "" ? Number(pago) : 0,
+            observacoes: document.getElementById("erObs").value.trim() || null
+          };
+
+          try {
+            await api(`reservas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+            closeModal();
+            openTab(currentTab);
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao salvar.";
+            errEl.classList.add("is-visible");
+          }
+        });
+      } catch (err) {
+        alert("Erro ao abrir reserva: " + err.message);
+      }
+    }
+
+    async function openPayReserva(id) {
+      try {
+        const rows = await api(`reservas?id=eq.${id}&select=valor_combinado,valor_pago&limit=1`);
+        const r = rows?.[0];
+        if (!r) { alert("Reserva não encontrada."); return; }
+
+        openModal(`
+          <h3>Registrar pagamento</h3>
+          <form id="payForm">
+            <div class="field">
+              <label for="payValor">Valor pago (R$)</label>
+              <input id="payValor" type="number" step="0.01" min="0" value="${r.valor_pago ?? ""}" required />
+              ${r.valor_combinado ? `<span class="hint">Valor combinado desta reserva: R$ ${Number(r.valor_combinado).toFixed(2).replace(".", ",")}</span>` : ""}
+            </div>
+            <div class="msg msg--error" id="payMsg"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn--ghost" id="cancelPay">Cancelar</button>
+              <button type="submit" class="btn btn--primary">Salvar</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById("cancelPay").addEventListener("click", closeModal);
+        document.getElementById("payForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const errEl = document.getElementById("payMsg");
+          try {
+            const valorPago = Number(document.getElementById("payValor").value);
+            await api(`reservas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ valor_pago: valorPago }) });
+            closeModal();
+            openTab(currentTab);
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao salvar pagamento.";
+            errEl.classList.add("is-visible");
+          }
+        });
+      } catch (err) {
+        alert("Erro ao abrir pagamento: " + err.message);
       }
     }
 
@@ -833,11 +981,89 @@
           <div class="card">
             <div class="card-title">${esc(p.nome)}</div>
             <div class="card-meta">Tutor: ${esc(p.tutores?.nome || "—")}</div>
-            <span class="pill" style="margin-top:0.5rem;">${esc(p.porte === "P" ? "Pequeno" : p.porte === "M" ? "Médio" : "Grande")}</span>
+            <span class="pill" style="margin-top:0.5rem;">${esc(porteLabel(p.porte))}</span>
+            <div class="card-actions">
+              <button class="btn btn--primary edit-pet" data-id="${esc(p.id)}">Editar</button>
+            </div>
           </div>
         `).join("");
+
+        el.querySelectorAll(".edit-pet").forEach(btn => {
+          btn.addEventListener("click", () => openEditPet(btn.dataset.id));
+        });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    async function openEditPet(id) {
+      try {
+        const rows = await api(`pets?id=eq.${id}&select=*&limit=1`);
+        const p = rows?.[0];
+        if (!p) { alert("Pet não encontrado."); return; }
+        const tutores = await api("tutores?select=id,nome&order=nome.asc");
+
+        openModal(`
+          <h3>Editar pet</h3>
+          <form id="editPetForm">
+            <div class="field">
+              <label for="epNome">Nome do pet</label>
+              <input id="epNome" type="text" value="${esc(p.nome || "")}" required />
+            </div>
+            <div class="field">
+              <label for="epTutor">Tutor</label>
+              <select id="epTutor">
+                ${(tutores || []).map(t => `<option value="${esc(t.id)}" ${t.id === p.tutor_id ? "selected" : ""}>${esc(t.nome)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label for="epPorte">Porte</label>
+              <select id="epPorte">
+                <option value="P" ${p.porte === "P" ? "selected" : ""}>Pequeno (P)</option>
+                <option value="M" ${p.porte === "M" ? "selected" : ""}>Médio (M)</option>
+                <option value="G" ${p.porte === "G" ? "selected" : ""}>Grande (G)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="epRaca">Raça</label>
+              <input id="epRaca" type="text" value="${esc(p.raca || "")}" />
+            </div>
+            <div class="field">
+              <label for="epObs">Observações</label>
+              <textarea id="epObs" rows="3">${esc(p.observacoes || "")}</textarea>
+            </div>
+            <div class="msg msg--error" id="editPetMsg"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn--ghost" id="cancelEditPet">Cancelar</button>
+              <button type="submit" class="btn btn--primary">Salvar</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById("cancelEditPet").addEventListener("click", closeModal);
+        document.getElementById("editPetForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const errEl = document.getElementById("editPetMsg");
+          try {
+            await api(`pets?id=eq.${id}`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                nome: document.getElementById("epNome").value.trim(),
+                tutor_id: document.getElementById("epTutor").value,
+                porte: document.getElementById("epPorte").value,
+                raca: document.getElementById("epRaca").value.trim() || null,
+                observacoes: document.getElementById("epObs").value.trim() || null
+              })
+            });
+            closeModal();
+            openTab(currentTab);
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao salvar.";
+            errEl.classList.add("is-visible");
+          }
+        });
+      } catch (err) {
+        alert("Erro ao abrir pet: " + err.message);
       }
     }
 
@@ -851,10 +1077,71 @@
           <div class="card">
             <div class="card-title">${esc(t.nome)}</div>
             <div class="card-meta">${esc(t.telefone || "Sem telefone")}</div>
+            <div class="card-actions">
+              <button class="btn btn--primary edit-tutor" data-id="${esc(t.id)}">Editar</button>
+            </div>
           </div>
         `).join("");
+
+        el.querySelectorAll(".edit-tutor").forEach(btn => {
+          btn.addEventListener("click", () => openEditTutor(btn.dataset.id));
+        });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    async function openEditTutor(id) {
+      try {
+        const rows = await api(`tutores?id=eq.${id}&select=*&limit=1`);
+        const t = rows?.[0];
+        if (!t) { alert("Tutor não encontrado."); return; }
+
+        openModal(`
+          <h3>Editar tutor</h3>
+          <form id="editTutorForm">
+            <div class="field">
+              <label for="etNome">Nome</label>
+              <input id="etNome" type="text" value="${esc(t.nome || "")}" required />
+            </div>
+            <div class="field">
+              <label for="etTel">Telefone</label>
+              <input id="etTel" type="tel" value="${esc(t.telefone || "")}" />
+            </div>
+            <div class="field">
+              <label for="etObs">Observações</label>
+              <textarea id="etObs" rows="3">${esc(t.observacoes || "")}</textarea>
+            </div>
+            <div class="msg msg--error" id="editTutorMsg"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn--ghost" id="cancelEditTutor">Cancelar</button>
+              <button type="submit" class="btn btn--primary">Salvar</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById("cancelEditTutor").addEventListener("click", closeModal);
+        document.getElementById("editTutorForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const errEl = document.getElementById("editTutorMsg");
+          try {
+            await api(`tutores?id=eq.${id}`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                nome: document.getElementById("etNome").value.trim(),
+                telefone: document.getElementById("etTel").value.trim() || null,
+                observacoes: document.getElementById("etObs").value.trim() || null
+              })
+            });
+            closeModal();
+            openTab(currentTab);
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao salvar.";
+            errEl.classList.add("is-visible");
+          }
+        });
+      } catch (err) {
+        alert("Erro ao abrir tutor: " + err.message);
       }
     }
 
@@ -864,7 +1151,6 @@
       try {
         const rows = await api("reservas?select=id,entrada,saida,porte,tipo_servico,pets(nome,porte)&order=entrada.asc&limit=200");
 
-
         const start = new Date();
         start.setHours(0, 0, 0, 0);
 
@@ -872,15 +1158,14 @@
         (rows || []).forEach(r => {
           const base = r.saida || r.entrada;
           if (!base) return;
-          const d = new Date(base.includes("T") ? base : base + "T12:00:00");
+          const iso = base.includes("T") ? base : base.replace(" ", "T");
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return;
           d.setHours(0, 0, 0, 0);
           if (d > ultimaData) ultimaData = d;
         });
 
-        const diasTotais = Math.max(
-          14,
-          Math.ceil((ultimaData - start) / 86400000) + 1
-        );
+        const diasTotais = Math.max(14, Math.ceil((ultimaData - start) / 86400000) + 1);
 
         const days = [];
         for (let i = 0; i < diasTotais; i++) {
@@ -889,7 +1174,12 @@
           days.push(d);
         }
 
-        const dayStrings = days.map(d => d.toISOString().slice(0, 10));
+        const dayStrings = days.map(d => {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const dd = String(d.getDate()).padStart(2, "0");
+          return `${y}-${m}-${dd}`;
+        });
 
         el.innerHTML = days.map((d, i) => {
           const ds = dayStrings[i];
@@ -908,7 +1198,6 @@
               ${presentes.length === 0
               ? `<div class="empty">Nenhum pet no hotel.</div>`
               : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${esc(p.porte || p.pets?.porte || "?")})`).join(" · ")}</div>`
-
             }
             </div>
           `;
@@ -930,10 +1219,15 @@
             <div class="card-meta">De ${esc(fmtDate(b.data_inicio))} até ${esc(fmtDate(b.data_fim))}</div>
             ${b.motivo ? `<div class="card-meta">${esc(b.motivo)}</div>` : ""}
             <div class="card-actions">
+              <button class="btn btn--primary edit-block" data-id="${esc(b.id)}">Editar</button>
               <button class="btn btn--ghost del-block" data-id="${esc(b.id)}">Excluir</button>
             </div>
           </div>
         `).join("");
+
+        el.querySelectorAll(".edit-block").forEach(btn => {
+          btn.addEventListener("click", () => openEditBlock(btn.dataset.id));
+        });
         el.querySelectorAll(".del-block").forEach(btn => {
           btn.addEventListener("click", async () => {
             if (!confirm("Excluir este bloqueio?")) return;
@@ -945,6 +1239,71 @@
         });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
+      }
+    }
+
+    async function openEditBlock(id) {
+      try {
+        const rows = await api(`bloqueios?id=eq.${id}&select=*&limit=1`);
+        const b = rows?.[0];
+        if (!b) { alert("Bloqueio não encontrado."); return; }
+
+        openModal(`
+          <h3>Editar bloqueio</h3>
+          <form id="editBlockForm">
+            <div class="date-grid">
+              <div class="field">
+                <label for="ebInicio">Data início</label>
+                <input id="ebInicio" type="date" value="${esc((b.data_inicio || "").slice(0, 10))}" required />
+              </div>
+              <div class="field">
+                <label for="ebFim">Data fim</label>
+                <input id="ebFim" type="date" value="${esc((b.data_fim || b.data_inicio || "").slice(0, 10))}" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="ebTipo">Tipo</label>
+              <select id="ebTipo">
+                <option value="Folga total" ${b.tipo === "Folga total" ? "selected" : ""}>Folga total</option>
+                <option value="Sem entrada/saída" ${b.tipo === "Sem entrada/saída" ? "selected" : ""}>Sem entrada/saída</option>
+                <option value="Bloqueio parcial de horário" ${b.tipo === "Bloqueio parcial de horário" ? "selected" : ""}>Bloqueio parcial de horário</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ebMotivo">Motivo</label>
+              <input id="ebMotivo" type="text" value="${esc(b.motivo || "")}" />
+            </div>
+            <div class="msg msg--error" id="editBlockMsg"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn--ghost" id="cancelEditBlock">Cancelar</button>
+              <button type="submit" class="btn btn--primary">Salvar</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById("cancelEditBlock").addEventListener("click", closeModal);
+        document.getElementById("editBlockForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const errEl = document.getElementById("editBlockMsg");
+          try {
+            await api(`bloqueios?id=eq.${id}`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                data_inicio: document.getElementById("ebInicio").value,
+                data_fim: document.getElementById("ebFim").value,
+                tipo: document.getElementById("ebTipo").value,
+                motivo: document.getElementById("ebMotivo").value.trim() || null
+              })
+            });
+            closeModal();
+            loadBloqueios();
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao salvar.";
+            errEl.classList.add("is-visible");
+          }
+        });
+      } catch (err) {
+        alert("Erro ao abrir bloqueio: " + err.message);
       }
     }
 
@@ -1171,7 +1530,6 @@
         listEl.querySelectorAll(".exit-now").forEach(btn => {
           btn.addEventListener("click", () => registrarSaida(btn.dataset.id, null));
         });
-
         listEl.querySelectorAll(".exit-other").forEach(btn => {
           btn.addEventListener("click", () => {
             const id = btn.dataset.id;
@@ -1312,77 +1670,6 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
-
-        // Fluxo de recuperação de senha (link do e-mail com #access_token=...&type=recovery)
-          (async function checkRecovery() {
-            const hash = window.location.hash.replace(/^#/, "");
-            if (!hash) return;
-            const params = new URLSearchParams(hash);
-            const type = params.get("type");
-            const accessToken = params.get("access_token");
-            const refreshToken = params.get("refresh_token");
-            if (type !== "recovery" || !accessToken) return;
-
-            // guarda a sessão temporária de recovery e limpa o hash da URL
-            saveSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-              expires_at: Number(params.get("expires_at") || 0)
-            });
-            history.replaceState(null, "", window.location.pathname);
-
-            showLogin();
-            openModal(`
-        <h3>Definir nova senha</h3>
-        <form id="recoverForm">
-          <div class="field">
-            <label for="rPass1">Nova senha</label>
-            <input id="rPass1" type="password" minlength="6" required />
-          </div>
-          <div class="field">
-            <label for="rPass2">Repita a nova senha</label>
-            <input id="rPass2" type="password" minlength="6" required />
-          </div>
-          <div class="msg msg--error" id="recoverMsg"></div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn--ghost" id="cancelRecover">Cancelar</button>
-            <button type="submit" class="btn btn--primary" id="saveRecover">Salvar senha</button>
-          </div>
-        </form>
-      `);
-            document.getElementById("cancelRecover").addEventListener("click", () => { closeModal(); saveSession(null); });
-            document.getElementById("recoverForm").addEventListener("submit", async (ev) => {
-              ev.preventDefault();
-              const errEl = document.getElementById("recoverMsg");
-              errEl.classList.remove("is-visible");
-              const p1 = document.getElementById("rPass1").value;
-              const p2 = document.getElementById("rPass2").value;
-              if (p1 !== p2) {
-                errEl.textContent = "As senhas não são iguais.";
-                errEl.classList.add("is-visible");
-                return;
-              }
-              try {
-                const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-                  method: "PUT",
-                  headers: {
-                    apikey: SUPABASE_KEY,
-                    Authorization: `Bearer ${accessToken}`,
-                    "Content-Type": "application/json"
-                  },
-                  body: JSON.stringify({ password: p1 })
-                });
-                if (!res.ok) throw new Error((await res.text()) || "Falha ao salvar senha");
-                closeModal();
-                saveSession(null);
-                alert("Senha atualizada. Faça login com a nova senha.");
-              } catch (err) {
-                errEl.textContent = err.message;
-                errEl.classList.add("is-visible");
-              }
-            });
-          })();
-
   </script>
 </body>
 
