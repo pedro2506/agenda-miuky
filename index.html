@@ -881,9 +881,18 @@
         const hojeISO = ymd(hoje);
         const fimISO = ymd(fim);
 
-        const rows = await api(
-          `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&or=(saida.is.null,saida=gte.${hojeISO})&order=entrada.asc&limit=500`
-        ) || [];
+        const filtroOr = encodeURIComponent(`(saida.is.null,saida.gte.${hojeISO})`);
+        let rows = [];
+        try {
+          rows = await api(
+            `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&or=${filtroOr}&order=entrada.asc&limit=500`
+          ) || [];
+        } catch (e) {
+          rows = await api(
+            `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&order=entrada.asc&limit=500`
+          ) || [];
+          rows = rows.filter(r => !r.saida || (r.saida || "").slice(0, 10) >= hojeISO);
+        }
 
         const dias = [];
         for (let d = new Date(hoje); d <= fim; d.setDate(d.getDate() + 1)) {
