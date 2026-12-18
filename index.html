@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Agenda Miuky" />
+  <meta name="apple-mobile-web-app-title" content="Hotel Pet Miuky" />
   <style>
     :root {
       --emerald: #287348;
@@ -201,7 +201,7 @@
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
 
-        .topbar {
+    .topbar {
       background: linear-gradient(90deg, #1E5A38 0%, #143020 45%, #0B130E 100%);
       color: var(--cream);
       padding: 0.9rem 1rem;
@@ -212,19 +212,39 @@
       top: 0;
       z-index: 10;
     }
+
     .topbar-brand {
       display: flex;
       align-items: center;
       gap: 0.6rem;
     }
+
     .topbar-logo {
       width: 34px;
       height: 34px;
       border-radius: 50%;
       display: block;
       flex-shrink: 0;
+      object-fit: cover;
+      background: var(--cream);
     }
-    .topbar-title { font-weight: 700; font-size: 1rem; letter-spacing: 0.01em; }
+
+    .topbar-title {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+    }
+
+    .topbar button {
+      background: transparent;
+      border: 1px solid rgba(251, 246, 236, 0.5);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     main {
       padding: 1rem;
@@ -415,6 +435,37 @@
       gap: 0.75rem;
     }
 
+    .timeline-dia {
+      margin-bottom: 0.5rem;
+    }
+
+    .timeline-titulo {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--emerald-dark);
+      margin: 1rem 0 0.25rem;
+      text-transform: capitalize;
+    }
+
+    .bloco-label {
+      margin: 0.75rem 0 0.35rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .bloco-entra {
+      color: #2E7D32;
+    }
+
+    .bloco-sai {
+      color: #C0392B;
+    }
+
+    .bloco-casa {
+      color: var(--ink-muted);
+    }
+
     @media (min-width: 600px) {
       .modal-backdrop {
         align-items: center;
@@ -467,7 +518,6 @@
       </div>
       <button type="button" id="logoutBtn">Sair</button>
     </header>
-
 
     <main>
       <section class="tab-panel" id="panel-home">
@@ -650,10 +700,16 @@
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+    function parseDT(v) {
+      if (!v) return null;
+      const iso = v.includes("T") ? v : v.replace(" ", "T");
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
     function fmtDateTime(v) {
-      if (!v) return "—";
-      const d = new Date(v.includes("T") ? v : v.replace(" ", "T"));
-      if (isNaN(d.getTime())) return "—";
+      const d = parseDT(v);
+      if (!d) return "—";
       return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
@@ -664,6 +720,12 @@
       return d.toLocaleDateString("pt-BR");
     }
 
+    function fmtShortDate(v) {
+      const d = parseDT(v);
+      if (!d) return "—";
+      return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    }
+
     function isoNowLocal() {
       const d = new Date();
       const off = d.getTimezoneOffset();
@@ -671,9 +733,8 @@
     }
 
     function toInputDT(v) {
-      if (!v) return "";
-      const d = new Date(v.includes("T") ? v : v.replace(" ", "T"));
-      if (isNaN(d.getTime())) return "";
+      const d = parseDT(v);
+      if (!d) return "";
       const off = d.getTimezoneOffset();
       return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
     }
@@ -765,6 +826,13 @@
     const porteLabel = (p) => p === "P" ? "Pequeno (P)" : p === "M" ? "Médio (M)" : p === "G" ? "Grande (G)" : "—";
     const porteShort = (p) => p === "P" ? "P" : p === "M" ? "M" : p === "G" ? "G" : "?";
 
+    const ymd = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${dd}`;
+    };
+
     async function loadHome() {
       const el = document.getElementById("homeList");
       empty(el, "Carregando...");
@@ -802,31 +870,147 @@
     async function loadReservas() {
       const el = document.getElementById("reservasList");
       empty(el, "Carregando...");
+
       try {
-        const rows = await api("reservas?select=*,pets(nome),tutores(nome)&order=entrada.desc&limit=100");
-        if (!rows || rows.length === 0) { empty(el, "Nenhuma reserva cadastrada."); return; }
-        el.innerHTML = rows.map(r => `
-          <div class="card">
-            <div class="card-row">
-              <div>
-                <div class="card-title">${esc(r.pets?.nome || "—")}</div>
-                <div class="card-meta">Tutor: ${esc(r.tutores?.nome || "—")}</div>
-                <div class="card-meta">${esc(fmtDateTime(r.entrada))} → ${r.saida ? esc(fmtDateTime(r.saida)) : "em aberto"}</div>
-                ${r.valor_combinado ? `<div class="card-meta">Valor combinado: R$ ${Number(r.valor_combinado).toFixed(2).replace(".", ",")}</div>` : ""}
-                ${r.valor_diaria_especial ? `<div class="card-meta">Diária especial: R$ ${Number(r.valor_diaria_especial).toFixed(2).replace(".", ",")}</div>` : ""}
-                ${r.valor_pago ? `<div class="card-meta">Pago: R$ ${Number(r.valor_pago).toFixed(2).replace(".", ",")}</div>` : ""}
-              </div>
-              <div style="text-align:right;">
-                <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}">${esc(r.tipo_servico)}</span><br>
-                <span class="pill" style="margin-top:0.35rem;">${esc(porteShort(r.porte))}</span>
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="btn btn--primary edit-reserva" data-id="${esc(r.id)}">Editar</button>
-              <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 2, 0);
+        fim.setHours(0, 0, 0, 0);
+
+        const hojeISO = ymd(hoje);
+        const fimISO = ymd(fim);
+
+        const rows = await api(
+          `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&or=(saida.is.null,saida=gte.${hojeISO})&order=entrada.asc&limit=500`
+        ) || [];
+
+        const dias = [];
+        for (let d = new Date(hoje); d <= fim; d.setDate(d.getDate() + 1)) {
+          dias.push(new Date(d));
+        }
+
+        const capP = 12, capM = 5, capG = 5;
+
+        const encaixa = (porte) => {
+          const p = (porte || "P").toUpperCase();
+          return p === "G" ? "G" : p === "M" ? "M" : "P";
+        };
+
+        const dayBlocks = dias.map((d) => {
+          const ds = ymd(d);
+
+          const entram = rows.filter((r) => (r.entrada || "").slice(0, 10) === ds);
+          const saem = rows.filter((r) => r.saida && (r.saida || "").slice(0, 10) === ds);
+          const naCasa = rows.filter((r) => {
+            const ent = (r.entrada || "").slice(0, 10);
+            const sai = r.saida ? (r.saida || "").slice(0, 10) : null;
+            return ent <= ds && (!sai || sai >= ds);
+          });
+
+          const ocupa = { P: 0, M: 0, G: 0 };
+          naCasa.forEach((r) => {
+            ocupa[encaixa(r.porte)]++;
+          });
+
+          return { d, ds, entram, saem, naCasa, ocupa };
+        });
+
+        const hojeBloco = dayBlocks[0];
+        const entramHoje = hojeBloco.entram.length;
+        const saemHoje = hojeBloco.saem.length;
+        const naCasaHoje = hojeBloco.naCasa.length;
+
+        const resumoHTML = `
+          <div class="card" style="margin-bottom:1rem;">
+            <div style="display:flex;flex-wrap:wrap;gap:0.6rem;font-size:0.85rem;font-weight:700;">
+              <span>Entram: ${entramHoje}</span>
+              <span>·</span>
+              <span>Saem: ${saemHoje}</span>
+              <span>·</span>
+              <span>Na casa: ${naCasaHoje}</span>
+              <span>·</span>
+              <span>Baias: P ${hojeBloco.ocupa.P}/${capP} · M ${hojeBloco.ocupa.M}/${capM} · G ${hojeBloco.ocupa.G}/${capG}</span>
             </div>
           </div>
-        `).join("");
+        `;
+
+        const formatarDia = (d, idx) => {
+          const semana = d.toLocaleDateString("pt-BR", { weekday: "long" });
+          const dataBR = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+
+          if (idx === 0) return `HOJE — ${semana}, ${dataBR}`;
+          if (idx === 1) return `AMANHÃ — ${semana}, ${dataBR}`;
+          return `${semana.toUpperCase()} — ${dataBR}`;
+        };
+
+        const cardReserva = (r) => {
+          const pet = r.pets?.nome || "—";
+          const tutor = r.tutores?.nome || "—";
+          const tel = r.tutores?.telefone || "";
+          const saidaTxt = r.saida ? ` até ${fmtShortDate(r.saida)}` : " (em aberto)";
+          const typeLabel = r.tipo_servico === "Day Care" ? "Day Care" : `Hospedagem${saidaTxt}`;
+
+          return `
+            <div class="card" style="margin-bottom:0.5rem;">
+              <div class="card-row">
+                <div>
+                  <div class="card-title">${esc(pet)} (${esc((r.porte || "P").toUpperCase())})</div>
+                  <div class="card-meta">${esc(tutor)} · ${esc(typeLabel)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <span class="pill ${r.tipo_servico === "Day Care" ? "pill--gold" : ""}">${esc(r.tipo_servico || "—")}</span>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn--ghost edit-reserva" data-id="${esc(r.id)}">Editar</button>
+                <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
+                ${tel ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+              </div>
+            </div>
+          `;
+        };
+
+        el.innerHTML = resumoHTML + dayBlocks.map((bloco, idx) => {
+          const titulo = formatarDia(bloco.d, idx);
+          const linhas = [];
+
+          if (bloco.entram.length > 0) {
+            linhas.push(`
+              <div class="bloco-label bloco-entra">🟢 ENTRA (${bloco.entram.length})</div>
+              ${bloco.entram.map(cardReserva).join("")}
+            `);
+          }
+
+          if (bloco.naCasa.length > 0) {
+            linhas.push(`
+              <div class="bloco-label bloco-casa">🏠 NA CASA (${bloco.naCasa.length})</div>
+              <div class="card" style="margin-bottom:0.5rem;">
+                <div class="card-meta">
+                  ${bloco.naCasa.map(r => `${esc(r.pets?.nome || "—")} (${esc((r.porte || "P").toUpperCase())})`).join(" · ")}
+                </div>
+              </div>
+            `);
+          }
+
+          if (bloco.saem.length > 0) {
+            linhas.push(`
+              <div class="bloco-label bloco-sai">🟠 SAI (${bloco.saem.length})</div>
+              ${bloco.saem.map(cardReserva).join("")}
+            `);
+          }
+
+          if (linhas.length === 0) {
+            linhas.push(`<div class="card"><div class="empty">Nada acontecendo nesse dia.</div></div>`);
+          }
+
+          return `
+            <div class="timeline-dia">
+              <div class="timeline-titulo">${esc(titulo)}</div>
+              ${linhas.join("")}
+            </div>
+          `;
+        }).join("");
 
         el.querySelectorAll(".edit-reserva").forEach(btn => {
           btn.addEventListener("click", () => openEditReserva(btn.dataset.id));
@@ -1080,6 +1264,7 @@
             <div class="card-meta">${esc(t.telefone || "Sem telefone")}</div>
             <div class="card-actions">
               <button class="btn btn--primary edit-tutor" data-id="${esc(t.id)}">Editar</button>
+              ${t.telefone ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(t.telefone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
             </div>
           </div>
         `).join("");
@@ -1159,9 +1344,8 @@
         (rows || []).forEach(r => {
           const base = r.saida || r.entrada;
           if (!base) return;
-          const iso = base.includes("T") ? base : base.replace(" ", "T");
-          const d = new Date(iso);
-          if (isNaN(d.getTime())) return;
+          const d = parseDT(base);
+          if (!d) return;
           d.setHours(0, 0, 0, 0);
           if (d > ultimaData) ultimaData = d;
         });
@@ -1175,12 +1359,7 @@
           days.push(d);
         }
 
-        const dayStrings = days.map(d => {
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, "0");
-          const dd = String(d.getDate()).padStart(2, "0");
-          return `${y}-${m}-${dd}`;
-        });
+        const dayStrings = days.map(ymd);
 
         el.innerHTML = days.map((d, i) => {
           const ds = dayStrings[i];
@@ -1198,7 +1377,7 @@
               <h4>${esc(titulo)} <span style="font-weight:500;color:var(--ink-muted);font-size:0.82rem;text-transform:capitalize;">${esc(diaSemana)}</span></h4>
               ${presentes.length === 0
               ? `<div class="empty">Nenhum pet no hotel.</div>`
-              : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${esc(p.porte || p.pets?.porte || "?")})`).join(" · ")}</div>`
+              : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${esc(porteShort(p.porte || p.pets?.porte))})`).join(" · ")}</div>`
             }
             </div>
           `;
@@ -1368,7 +1547,7 @@
 
     document.getElementById("addEntryBtn").addEventListener("click", () => {
       openModal(`
-        <h3>Nova entrada</h3>
+        <h3>Nova reserva</h3>
         <form id="entryForm">
           <div class="field">
             <label for="ePet">Pet</label>
@@ -1452,6 +1631,8 @@
               method: "POST",
               body: JSON.stringify({ nome: tutorNome, telefone: tel || null })
             }))?.[0];
+          } else if (tel && !tutor.telefone) {
+            await api(`tutores?id=eq.${tutor.id}`, { method: "PATCH", body: JSON.stringify({ telefone: tel }) });
           }
 
           let pet = (await api(`pets?nome=eq.${encodeURIComponent(petNome)}&tutor_id=eq.${tutor.id}&limit=1`))?.[0];
@@ -1497,7 +1678,7 @@
             openTab("home");
           }
         } catch (err) {
-          errEl.textContent = err.message || "Erro ao salvar entrada.";
+          errEl.textContent = err.message || "Erro ao salvar reserva.";
           errEl.classList.add("is-visible");
         } finally {
           saveBtn.disabled = false;
