@@ -201,8 +201,8 @@
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
 
-    .topbar {
-      background: var(--emerald-dark);
+        .topbar {
+      background: linear-gradient(90deg, #1E5A38 0%, #143020 45%, #0B130E 100%);
       color: var(--cream);
       padding: 0.9rem 1rem;
       display: flex;
@@ -212,22 +212,19 @@
       top: 0;
       z-index: 10;
     }
-
-    .topbar-title {
-      font-weight: 700;
-      font-size: 1rem;
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
     }
-
-    .topbar button {
-      background: transparent;
-      border: 1px solid rgba(251, 246, 236, 0.5);
-      color: var(--cream);
-      border-radius: 999px;
-      padding: 0.35rem 0.9rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
+    .topbar-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: block;
+      flex-shrink: 0;
     }
+    .topbar-title { font-weight: 700; font-size: 1rem; letter-spacing: 0.01em; }
 
     main {
       padding: 1rem;
@@ -466,13 +463,20 @@
     <header class="topbar">
       <span class="topbar-title">Agenda — Hotel Pet Miuky</span>
       <button type="button" id="logoutBtn">Sair</button>
+    </header><header class="topbar">
+      <div class="topbar-brand">
+        <img class="topbar-logo" src="/icon-192.png" alt="Hotel Pet Miuky" />
+        <span class="topbar-title">Hotel Pet Miuky</span>
+      </div>
+      <button type="button" id="logoutBtn">Sair</button>
     </header>
+
 
     <main>
       <section class="tab-panel" id="panel-home">
         <h2>Home</h2>
         <div class="actions">
-          <button class="btn btn--primary" type="button" id="addEntryBtn">+ Nova entrada</button>
+          <button class="btn btn--primary" type="button" id="addEntryBtn">+ Nova reserva</button>
           <button class="btn btn--gold" type="button" id="addExitBtn">Registrar saída</button>
         </div>
         <h2 style="font-size:1rem;">No hotel agora</h2>
