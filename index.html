@@ -862,7 +862,8 @@
       const el = document.getElementById("calendarioList");
       empty(el, "Carregando...");
       try {
-        const rows = await api("reservas?select=id,entrada,saida,pets(nome),tipo_servico&order=entrada.asc&limit=200");
+        const rows = await api("reservas?select=id,entrada,saida,porte,tipo_servico,pets(nome,porte)&order=entrada.asc&limit=200");
+
 
         const start = new Date();
         start.setHours(0, 0, 0, 0);
@@ -906,7 +907,8 @@
               <h4>${esc(titulo)} <span style="font-weight:500;color:var(--ink-muted);font-size:0.82rem;text-transform:capitalize;">${esc(diaSemana)}</span></h4>
               ${presentes.length === 0
               ? `<div class="empty">Nenhum pet no hotel.</div>`
-              : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${p.tipo_servico === "Day Care" ? "Day Care" : "Hosp."})`).join(" · ")}</div>`
+              : `<div class="card-meta">${presentes.map(p => `${esc(p.pets?.nome || "—")} (${esc(p.porte || p.pets?.porte || "?")})`).join(" · ")}</div>`
+
             }
             </div>
           `;
