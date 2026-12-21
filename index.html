@@ -726,11 +726,18 @@
       return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     }
 
-    function isoNowLocal() {
-      const d = new Date();
-      const off = d.getTimezoneOffset();
-      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
-    }
+        function isoNowLocal() {
+            const d = new Date();
+            const h = d.getHours();
+            if (h < 8) d.setHours(8, 0, 0, 0);
+            else if (h >= 17) {
+              d.setDate(d.getDate() + 1);
+              d.setHours(8, 0, 0, 0);
+            }
+            const off = d.getTimezoneOffset();
+            return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+          }
+
 
     function toInputDT(v) {
       const d = parseDT(v);
