@@ -380,7 +380,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      z-index: 60;
+      z-index: 50;
       padding: 0;
     }
 
@@ -726,18 +726,17 @@
       return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     }
 
-        function isoNowLocal() {
-            const d = new Date();
-            const h = d.getHours();
-            if (h < 8) d.setHours(8, 0, 0, 0);
-            else if (h >= 17) {
-              d.setDate(d.getDate() + 1);
-              d.setHours(8, 0, 0, 0);
-            }
-            const off = d.getTimezoneOffset();
-            return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
-          }
-
+    function isoNowLocal() {
+      const d = new Date();
+      const h = d.getHours();
+      if (h < 8) d.setHours(8, 0, 0, 0);
+      else if (h >= 17) {
+        d.setDate(d.getDate() + 1);
+        d.setHours(8, 0, 0, 0);
+      }
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+    }
 
     function toInputDT(v) {
       const d = parseDT(v);
@@ -1703,7 +1702,7 @@
       });
     });
 
-    document.getElementById("addExitBtn").addEventListener("click", async () => {
+    async function openExitModal() {
       openModal(`<h3>Registrar saída</h3><div id="exitList">Carregando...</div><div class="modal-actions"><button type="button" class="btn btn--ghost" id="cancelExit">Fechar</button></div>`);
       document.getElementById("cancelExit").addEventListener("click", closeModal);
 
@@ -1726,8 +1725,9 @@
         `).join("");
 
         listEl.querySelectorAll(".exit-now").forEach(btn => {
-          btn.addEventListener("click", () => registrarSaida(btn.dataset.id, null));
+          btn.addEventListener("click", () => registrarSaida(btn.dataset.id, null, true));
         });
+
         listEl.querySelectorAll(".exit-other").forEach(btn => {
           btn.addEventListener("click", () => {
             const id = btn.dataset.id;
@@ -1747,21 +1747,24 @@
             document.getElementById("cancelExitDate").addEventListener("click", closeModal);
             document.getElementById("exitDateForm").addEventListener("submit", (ev) => {
               ev.preventDefault();
-              registrarSaida(id, document.getElementById("exitWhen").value);
+              registrarSaida(id, document.getElementById("exitWhen").value, true);
             });
           });
         });
       } catch (err) {
         listEl.innerHTML = `<div class="empty">Erro: ${esc(err.message)}</div>`;
       }
-    });
+    }
 
-    async function registrarSaida(reservaId, when) {
+    document.getElementById("addExitBtn").addEventListener("click", openExitModal);
+
+    async function registrarSaida(reservaId, when, recarregarLista = false) {
       try {
         const saida = when ? (when.length === 16 ? when + ":00" : when) : new Date().toISOString();
         await api(`reservas?id=eq.${reservaId}`, { method: "PATCH", body: JSON.stringify({ saida }) });
         closeModal();
         loadHome();
+        if (recarregarLista) openExitModal();
       } catch (err) {
         alert("Erro ao registrar saída: " + err.message);
       }
