@@ -766,7 +766,7 @@
     // Avisa o robô de notificações (não trava a tela se falhar)
     function avisarRobo(evento, dados) {
       try {
-        fetch("/api/notificar", {
+        fetch("https://agenda-miuky-notificacoes.t3pedropaulo.workers.dev/api/notificar", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
           body: JSON.stringify({ evento, ...dados })
@@ -1191,6 +1191,8 @@
             valor_pago: pago !== "" ? Number(pago) : 0,
             observacoes: document.getElementById("erObs").value.trim() || null
           };
+          // Reabrir a reserva para uma data futura (ou sem saída) limpa a retirada anterior.
+          if (!patch.saida || patch.saida.slice(0, 10) > ymd(new Date())) patch.retirado_em = null;
 
           try {
             await api(`reservas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
@@ -1844,7 +1846,15 @@
     async function registrarSaida(reservaId, when, recarregarLista = false) {
       try {
         const saida = when ? (when.length === 16 ? when + ":00" : when) : new Date().toISOString();
-        await api(`reservas?id=eq.${reservaId}`, { method: "PATCH", body: JSON.stringify({ saida }) });
+        try {
+          await api(`reservas?id=eq.${reservaId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ saida, retirado_em: saida })
+          });
+        } catch {
+          // Compatibilidade enquanto a coluna retirado_em ainda não foi criada.
+          await api(`reservas?id=eq.${reservaId}`, { method: "PATCH", body: JSON.stringify({ saida }) });
+        }
         avisarRobo("saida_registrada", { reserva_id: reservaId, saida });
         closeModal();
         loadHome();
