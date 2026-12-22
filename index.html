@@ -721,45 +721,84 @@
       return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
-    async function ativarNotificacoes() {
+    function mostrarPush(t) {
       const msg = document.getElementById("pushMsg");
+      if (msg) { msg.textContent = t; msg.classList.add("is-visible"); }
+    }
+
+    function atualizarBotaoPush(ativado) {
       const btn = document.getElementById("pushBtn");
-      const mostrar = (t) => { if (msg) { msg.textContent = t; msg.classList.add("is-visible"); } };
+      if (btn) btn.textContent = ativado
+        ? "Notificações ativadas neste celular ✓"
+        : "Ativar notificações neste celular";
+    }
+
+    async function registrarSubscription(sub) {
+      const json = sub.toJSON();
+      await api("push_subscriptions?on_conflict=endpoint", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({
+          user_id: session.user.id,
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+          aparelho: navigator.userAgent.slice(0, 120),
+          atualizado_em: new Date().toISOString()
+        })
+      });
+    }
+
+    async function obterOuCriarSubscription() {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      return sub;
+    }
+
+    // Ao abrir o app ou entrar de novo, reconhece a permissão já concedida,
+    // sincroniza este celular no banco e mantém o botão no estado ativado.
+    async function sincronizarNotificacoes() {
+      try {
+        if (!session?.user?.id || !("serviceWorker" in navigator) ||
+            !("PushManager" in window) || !("Notification" in window) ||
+            Notification.permission !== "granted") {
+          atualizarBotaoPush(false);
+          return;
+        }
+        const sub = await obterOuCriarSubscription();
+        await registrarSubscription(sub);
+        atualizarBotaoPush(true);
+        mostrarPush("Notificações ativas neste celular.");
+      } catch {
+        atualizarBotaoPush(false);
+      }
+    }
+
+    async function ativarNotificacoes() {
       try {
         if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-          mostrar("Este aparelho/navegador não suporta notificação. Instale o app pela tela inicial e tente de novo.");
+          mostrarPush("Este aparelho/navegador não suporta notificação. Instale o app pela tela inicial e tente de novo.");
           return;
         }
         const permissao = await Notification.requestPermission();
         if (permissao !== "granted") {
-          mostrar("Permissão negada. Ative as notificações nas configurações do Chrome para este site.");
+          atualizarBotaoPush(false);
+          mostrarPush("Permissão negada. Ative as notificações nas configurações do Chrome para este site.");
           return;
         }
-        const reg = await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-          });
-        }
-        const json = sub.toJSON();
-        await api("push_subscriptions?on_conflict=endpoint", {
-          method: "POST",
-          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-          body: JSON.stringify({
-            user_id: session.user.id,
-            endpoint: json.endpoint,
-            p256dh: json.keys.p256dh,
-            auth: json.keys.auth,
-            aparelho: navigator.userAgent.slice(0, 120),
-            atualizado_em: new Date().toISOString()
-          })
-        });
-        if (btn) btn.textContent = "Notificações ativadas neste celular ✓";
-        mostrar("Pronto! Este celular vai receber os avisos do hotel.");
+        const sub = await obterOuCriarSubscription();
+        await registrarSubscription(sub);
+        atualizarBotaoPush(true);
+        mostrarPush("Pronto! Este celular vai receber os avisos do hotel.");
       } catch (err) {
-        mostrar("Não foi possível ativar: " + (err.message || err));
+        atualizarBotaoPush(false);
+        mostrarPush("Não foi possível ativar: " + (err.message || err));
       }
     }
 
@@ -840,7 +879,12 @@
     const modal = document.getElementById("modal");
 
     function showLogin() { app.hidden = true; loginScreen.hidden = false; }
-    function showApp() { loginScreen.hidden = true; app.hidden = false; openTab("home"); }
+    function showApp() {
+      loginScreen.hidden = true;
+      app.hidden = false;
+      openTab("home");
+      sincronizarNotificacoes();
+    }
 
     function openModal(html) {
       modal.innerHTML = html;
