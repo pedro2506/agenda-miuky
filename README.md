@@ -1,12 +1,12 @@
 # Agenda Miuky
 
-Aplicativo web progressivo (PWA) desenvolvido para o **controle interno do Hotel & Day Care Pet Miuky**. O sistema é de uso exclusivo dos donos do hotel e centraliza reservas, pets, tutores, calendário, bloqueios e notificações em uma única interface.
+Aplicativo web progressivo (PWA) desenvolvido para o **controle interno do Hotel & Day Care Pet Miuky**. O sistema é de uso exclusivo dos donos do hotel e centraliza reservas, pets, tutores, calendário, disponibilidade e notificações em uma única interface.
 
 > Este projeto foi criado para atender à operação interna do hotel. Ele não é uma plataforma pública de reservas e não recebe cadastros ou solicitações de clientes.
 
 ## Problema resolvido
 
-A rotina de um hotel pet envolve acompanhar entradas, saídas, ocupação, dados dos pets e dos tutores, períodos bloqueados e alterações feitas em mais de um celular. O Agenda Miuky substitui controles dispersos por um sistema web instalável, sincronizado e acessível pelo celular.
+A rotina de um hotel pet envolve acompanhar entradas, saídas, ocupação, dados dos pets e dos tutores, disponibilidade da agenda e alterações feitas em mais de um celular. O Agenda Miuky substitui controles dispersos por um sistema web instalável, sincronizado e acessível pelo celular.
 
 ## Principais funcionalidades
 
@@ -15,7 +15,7 @@ A rotina de um hotel pet envolve acompanhar entradas, saídas, ocupação, dados
 - **Cadastro de pets:** registros reutilizáveis e vinculados aos respectivos tutores.
 - **Cadastro de tutores:** dados centralizados para uso nas reservas.
 - **Calendário:** visualização da ocupação e da movimentação por dia.
-- **Bloqueios:** registro de períodos indisponíveis na agenda.
+- **Disponibilidade:** organização dos períodos de atendimento na agenda.
 - **Sincronização entre aparelhos:** alterações salvas aparecem para o outro aparelho ao atualizar o aplicativo.
 - **Instalação como aplicativo:** manifesto e service worker permitem adicionar o sistema à tela inicial do celular.
 - **Autenticação:** acesso protegido por e-mail e senha.
@@ -66,7 +66,7 @@ Ao reabrir ou atualizar o aplicativo, o sistema verifica a permissão e a inscri
 - Registro de valores combinados e condições especiais por reserva.
 - Diferenciação entre saída prevista e retirada efetivamente registrada.
 - Tratamento de permanência após o horário regular por meio de ocorrências operacionais.
-- Bloqueio de períodos indisponíveis.
+- Organização da disponibilidade da agenda.
 - Reservas com saída ainda não definida.
 
 Os valores comerciais e demais parâmetros internos são tratados como configuração operacional do hotel e não são expostos neste documento.
@@ -109,7 +109,7 @@ As principais entidades do sistema são:
 - `reservas` — serviços, períodos, valores, observações e retirada;
 - `pets` — cadastro dos animais atendidos;
 - `tutores` — cadastro dos responsáveis;
-- `bloqueios` — períodos indisponíveis;
+- registros de disponibilidade da agenda;
 - `push_subscriptions` — inscrições de notificação dos aparelhos autorizados.
 
 Uma view de ocupação apoia a consulta dos pets presentes no dia.
