@@ -1,122 +1,166 @@
 # Agenda Miuky
 
-Aplicativo web (PWA) para a operação do **Hotel & Day Care Pet Miuky**. Ele centraliza reservas, pets, tutores, calendário, bloqueios e notificações nos celulares da equipe.
+Aplicativo web progressivo (PWA) desenvolvido para o **controle interno do Hotel & Day Care Pet Miuky**. O sistema é de uso exclusivo dos donos do hotel e centraliza reservas, pets, tutores, calendário, bloqueios e notificações em uma única interface.
 
-Site publicado: https://agenda-miuky.t3pedropaulo.workers.dev
+> Este projeto foi criado para atender à operação interna do hotel. Ele não é uma plataforma pública de reservas e não recebe cadastros ou solicitações de clientes.
 
-## O que o app faz
+## Problema resolvido
 
-- **Home:** visão do dia, pets no hotel agora, nova reserva, registro de saída e ativação das notificações do celular.
-- **Reservas:** criação e edição de hospedagem e day care, com pet, tutor, porte, entrada, saída, valores e observações.
-- **Pets e tutores:** cadastros separados e reutilizáveis nas reservas.
-- **Calendário:** ocupação e movimentação por dia.
-- **Bloqueios:** registro de períodos bloqueados na agenda.
-- **Sincronização:** uma reserva criada ou alterada em um celular aparece para o outro ao atualizar o app.
-- **Instalação como app:** manifesto e service worker permitem instalar o Agenda Miuky na tela inicial do celular.
+A rotina de um hotel pet envolve acompanhar entradas, saídas, ocupação, dados dos pets e dos tutores, períodos bloqueados e alterações feitas em mais de um celular. O Agenda Miuky substitui controles dispersos por um sistema web instalável, sincronizado e acessível pelo celular.
+
+## Principais funcionalidades
+
+- **Home operacional:** visão do dia, pets presentes, criação de reserva e registro de saída.
+- **Reservas:** hospedagem e day care com pet, tutor, porte, entrada, saída, valores, observações e saída em aberto quando necessário.
+- **Cadastro de pets:** registros reutilizáveis e vinculados aos respectivos tutores.
+- **Cadastro de tutores:** dados centralizados para uso nas reservas.
+- **Calendário:** visualização da ocupação e da movimentação por dia.
+- **Bloqueios:** registro de períodos indisponíveis na agenda.
+- **Sincronização entre aparelhos:** alterações salvas aparecem para o outro aparelho ao atualizar o aplicativo.
+- **Instalação como aplicativo:** manifesto e service worker permitem adicionar o sistema à tela inicial do celular.
+- **Autenticação:** acesso protegido por e-mail e senha.
+- **Notificações push:** avisos instantâneos e programados diretamente nos celulares autorizados.
 
 ## Notificações
 
-As notificações usam **Web Push** e funcionam nos celulares de Pedro e Agda.
+O sistema utiliza **Web Push** para manter os aparelhos autorizados alinhados sem depender de consulta manual constante ao aplicativo.
 
 ### Avisos instantâneos
 
-Quando um deles faz uma ação, o outro celular recebe o aviso:
+Quando uma ação é realizada em um aparelho, o outro recebe uma notificação:
 
-- reserva nova;
+- nova reserva;
 - reserva editada;
 - saída registrada.
 
-Como os dois usam o mesmo login no app, o sistema identifica o celular que fez a ação pelo endpoint da inscrição push. Assim, quem fez a alteração não recebe o próprio aviso e o outro aparelho é avisado.
+Como o acesso é compartilhado, o sistema identifica o aparelho de origem pelo endpoint da inscrição push. Dessa forma, quem realizou a alteração não recebe o próprio aviso, enquanto o outro aparelho é notificado.
 
-Ao tocar em um aviso instantâneo, o app abre **direto na reserva avisada**, sem cair na Home.
+Ao tocar em um aviso instantâneo, o aplicativo abre diretamente na reserva correspondente.
 
-O botão de notificações também reconhece uma permissão já concedida. Ao reabrir ou atualizar o app, ele ressincroniza o celular e volta a mostrar **“Notificações ativadas neste celular ✓”**, sem exigir um novo clique.
+### Avisos programados
 
-### Avisos por horário
+Um serviço separado executa tarefas agendadas e envia notificações nos horários definidos para a rotina do hotel:
 
-Um robô separado envia os avisos agendados para os dois celulares, no horário de Brasília:
-
-| Horário | Aviso |
+| Horário | Finalidade |
 | --- | --- |
-| 7h30 | Resumo da manhã: entradas, saídas e quantos pets estão na casa |
-| 11h30 | Lembrete de que a diária termina às 12h |
-| 12h | Ocorrência de meia diária por pet, se a retirada ainda não foi registrada |
-| 16h30 | Lembrete de que depois das 17h entra o adicional noturno |
-| 17h | Ocorrência do adicional noturno, se a retirada ainda não foi registrada |
+| 7h30 | Resumo da manhã com entradas, saídas e ocupação |
+| 11h30 | Lembrete próximo ao encerramento da diária |
+| 12h | Registro de ocorrência quando a retirada ainda não foi confirmada |
+| 16h30 | Lembrete próximo ao período adicional noturno |
+| 17h | Registro de ocorrência do adicional noturno quando aplicável |
 
-Ao tocar em um aviso por horário, o app abre direto na aba **Reservas**.
+Ao tocar em um aviso programado, o aplicativo abre diretamente na área de reservas.
 
-Reservas cuja saída já foi registrada não geram lembrete nem ocorrência depois da retirada.
+Reservas com retirada já registrada são desconsideradas nos lembretes e nas ocorrências posteriores.
 
-> O aviso de cancelamento já foi previsto no robô, mas ainda depende da criação do fluxo de cancelar reserva dentro do app.
+### Estado da ativação
 
-## Regras operacionais registradas
+Ao reabrir ou atualizar o aplicativo, o sistema verifica a permissão e a inscrição push existentes, ressincroniza o aparelho e mantém o estado de notificações ativadas sem exigir uma nova configuração manual.
 
-- Atendimento somente para cães.
-- Capacidade: **15 vagas para porte P** na casa e **8 vagas nas baias para portes M e G juntos**.
-- Hospedagem: **R$ 50,00/dia para P** e **R$ 55,00/dia para M/G**.
-- Day care: **R$ 40,00/dia para P** e **R$ 44,00/dia para M/G**.
-- A contagem de diárias inclui o dia da entrada e o dia da saída.
-- A entrada normalmente acontece às **8h**.
-- A última diária inclui retirada até **12h**.
-- Retirada depois das 12h e até 17h cobra **meia diária por pet**: R$ 25,00 para P e R$ 27,50 para M/G.
-- Retirada depois das 17h cobra **adicional noturno de R$ 30,00**, independente do porte.
-- Valores combinados e diárias especiais podem ser registrados na própria reserva, sem alterar a tabela geral.
+## Regras de negócio contempladas
+
+- Atendimento voltado exclusivamente para cães.
+- Controle de ocupação por porte.
+- Hospedagem e day care como tipos distintos de serviço.
+- Contagem de diárias incluindo entrada e saída.
+- Registro de valores combinados e condições especiais por reserva.
+- Diferenciação entre saída prevista e retirada efetivamente registrada.
+- Tratamento de permanência após o horário regular por meio de ocorrências operacionais.
+- Bloqueio de períodos indisponíveis.
+- Reservas com saída ainda não definida.
+
+Os valores comerciais e demais parâmetros internos são tratados como configuração operacional do hotel e não são expostos neste documento.
 
 ## Arquitetura
 
 ```text
-Celulares de Pedro e Agda
+Aparelhos autorizados
           │
           ▼
 Agenda Miuky (PWA)
-Cloudflare Worker: agenda-miuky
+Cloudflare Worker
           │
           ├──────────────► Supabase
-          │                Auth + banco de dados
+          │                autenticação e banco de dados
           │
-          └──────────────► Robô de notificações
-                           Cloudflare Worker: agenda-miuky-notificacoes
+          └──────────────► Serviço de notificações
+                           Cloudflare Worker separado
                                       │
-                                      ├─ avisos instantâneos
-                                      └─ cron dos avisos por horário
+                                      ├─ eventos instantâneos
+                                      └─ tarefas agendadas
 ```
 
-### Tecnologias
+### Tecnologias utilizadas
 
-- HTML, CSS e JavaScript puro;
-- PWA com `manifest.json` e `sw.js`;
-- Supabase Auth e REST;
-- Cloudflare Workers para o site e para o robô de notificações;
+- HTML, CSS e JavaScript;
+- Progressive Web App (PWA);
+- Service Worker;
 - Web Push com VAPID;
-- Cron Triggers do Cloudflare para os avisos agendados.
+- Supabase Auth;
+- Supabase REST API;
+- PostgreSQL por meio do Supabase;
+- Cloudflare Workers;
+- Cloudflare Cron Triggers.
 
-### Banco de dados
+## Modelo de dados
 
-O Supabase guarda os dados operacionais nas tabelas:
+As principais entidades do sistema são:
 
-- `reservas`;
-- `pets`;
-- `tutores`;
-- `bloqueios`;
-- `push_subscriptions`, com as inscrições de notificação de cada celular.
+- `reservas` — serviços, períodos, valores, observações e retirada;
+- `pets` — cadastro dos animais atendidos;
+- `tutores` — cadastro dos responsáveis;
+- `bloqueios` — períodos indisponíveis;
+- `push_subscriptions` — inscrições de notificação dos aparelhos autorizados.
 
-A view `v_ocupacao_hoje` apoia a visão de ocupação.
+Uma view de ocupação apoia a consulta dos pets presentes no dia.
 
-A tabela `reservas` também possui `retirado_em`, que diferencia a **saída prevista** da **retirada real**. É essa marca que impede lembretes e ocorrências depois que o pet já foi embora.
+A reserva possui um campo específico para registrar a retirada real. Essa separação entre previsão e ocorrência permite que os avisos programados considerem apenas pets que ainda permanecem no hotel.
 
-## Estrutura deste repositório
+## Fluxo das notificações instantâneas
 
-- `index.html` — aplicativo completo em um único arquivo: telas, estilos e lógica;
-- `sw.js` — cache do PWA, recebimento das notificações e abertura da reserva ou aba indicada pelo aviso;
-- `manifest.json` — dados de instalação do PWA;
-- `icon-192.png` e `icon-512.png` — ícones do aplicativo.
+1. Uma reserva é criada, editada ou tem sua saída registrada.
+2. A alteração é salva no banco de dados.
+3. O aplicativo envia o evento ao serviço de notificações.
+4. O serviço valida a sessão do usuário.
+5. O aparelho que originou a ação é identificado e excluído da lista de destinatários.
+6. Os demais aparelhos autorizados recebem a notificação.
+7. O destino da reserva acompanha o aviso, permitindo abertura direta ao tocar na notificação.
+8. Inscrições push expiradas ou inválidas são removidas automaticamente.
 
-O código do robô `agenda-miuky-notificacoes` roda em um Worker separado no Cloudflare e não faz parte dos arquivos publicados deste repositório.
+A notificação é uma etapa posterior ao salvamento. Portanto, uma eventual falha no envio do aviso não impede o registro da reserva.
 
-## Configuração das notificações
+## Fluxo dos avisos programados
 
-O robô usa estas variáveis e segredos no Cloudflare. Os valores reais não ficam no repositório:
+1. O agendador dispara o serviço no horário configurado.
+2. O serviço identifica a tarefa correspondente ao agendamento recebido.
+3. As reservas são consultadas no banco de dados.
+4. Pets com retirada já registrada são ignorados quando a regra exige.
+5. O conteúdo do resumo, lembrete ou ocorrência é montado.
+6. A notificação é enviada aos aparelhos autorizados.
+7. O toque no aviso direciona o usuário para a área de reservas.
+
+## Segurança e privacidade
+
+- O aplicativo é restrito ao uso interno dos donos do hotel.
+- O acesso exige autenticação.
+- As inscrições push utilizam controle de acesso no banco de dados.
+- O serviço de notificações valida a sessão antes de aceitar eventos instantâneos.
+- Chaves privadas e credenciais administrativas ficam armazenadas como segredos no ambiente de execução.
+- Nenhum segredo é versionado neste repositório.
+- Dados pessoais, contatos e informações operacionais dos clientes não fazem parte da documentação pública do projeto.
+
+## Estrutura do repositório
+
+- `index.html` — interface, estilos e lógica principal do aplicativo;
+- `sw.js` — cache do PWA, recebimento de notificações e navegação a partir dos avisos;
+- `manifest.json` — configurações de instalação do aplicativo;
+- `icon-192.png` e `icon-512.png` — ícones utilizados pelo PWA.
+
+O serviço responsável pelo disparo das notificações é executado em um Worker separado e não está incluído nos arquivos deste repositório.
+
+## Configuração do ambiente
+
+O serviço de notificações depende das seguintes variáveis e segredos configurados no ambiente de execução:
 
 - `SUPABASE_URL`;
 - `SUPABASE_PUBLISHABLE_KEY`;
@@ -125,120 +169,39 @@ O robô usa estas variáveis e segredos no Cloudflare. Os valores reais não fic
 - `VAPID_PRIVATE_KEY` — segredo;
 - `VAPID_SUBJECT`.
 
-Os cinco cron triggers do robô são cadastrados em UTC e correspondem a 7h30, 11h30, 12h, 16h30 e 17h no horário de Brasília.
+Os valores reais não devem ser registrados no código-fonte ou neste documento.
 
-## Publicação
+## Implantação
 
-Depois de um push neste repositório, confira o site ao vivo antes de considerar a versão publicada. Na operação atual, pode ser necessário abrir o projeto `agenda-miuky` no Cloudflare e clicar em **“compilar novamente”** para o site pegar a versão nova.
+O aplicativo é publicado por meio do Cloudflare Workers. Após uma nova versão ser enviada ao repositório, a publicação deve ser conferida no ambiente antes de ser considerada concluída.
 
-Quando o service worker muda, a primeira abertura no celular pode ainda mostrar a versão guardada enquanto a nova é baixada. Fechar, reabrir ou atualizar o app resolve.
+Como o aplicativo utiliza service worker, a primeira abertura após uma atualização pode apresentar temporariamente a versão armazenada em cache enquanto a nova é baixada. Fechar, reabrir ou atualizar o aplicativo conclui a transição.
 
-## Como executar localmente
+## Execução local
 
-Sirva a pasta com um servidor local, por exemplo o Live Server, e abra o endereço no navegador. Para testar instalação e notificações, use o site publicado em HTTPS e um navegador compatível com PWA e Web Push.
+Sirva a pasta do projeto com um servidor HTTP local e abra o endereço no navegador.
 
-## Como as notificações funcionam por dentro
+Para validar instalação, service worker e notificações push, utilize um ambiente HTTPS e um navegador compatível com PWA e Web Push. O funcionamento completo também depende da configuração do Supabase e do serviço separado de notificações.
 
-### Ativação em um celular
+## Validações realizadas
 
-1. A pessoa entra no Agenda Miuky e toca em **“Ativar notificações neste celular”** na Home.
-2. O navegador pede permissão para mostrar notificações.
-3. Com a permissão concedida, o service worker cria uma inscrição Web Push usando a chave pública VAPID.
-4. O app grava ou atualiza essa inscrição em `push_subscriptions`, usando o endpoint como identificador único do aparelho.
-5. O botão passa a mostrar **“Notificações ativadas neste celular ✓”**.
-6. Nas próximas aberturas, o app confere a permissão e a inscrição existentes, ressincroniza o aparelho com o banco e mantém o botão no estado ativado.
+- Ativação das notificações em aparelhos autorizados;
+- envio de aviso instantâneo após edição de reserva;
+- recebimento do aviso pelo outro aparelho;
+- teste nos dois sentidos entre os aparelhos;
+- persistência visual do estado de notificações ativadas ao reabrir o aplicativo;
+- abertura direta da reserva ao tocar na notificação;
+- conferência da versão do service worker no ambiente publicado;
+- sincronização das reservas entre aparelhos após atualização.
 
-### Aviso instantâneo
+## Evoluções previstas
 
-1. Pedro ou Agda cria uma reserva, edita uma reserva ou registra uma saída.
-2. Depois de salvar no Supabase, o app chama `POST /api/notificar` no Worker `agenda-miuky-notificacoes`.
-3. A chamada leva o token da sessão, o tipo do evento, o identificador da reserva e o endpoint do celular que fez a ação.
-4. O robô valida o usuário no Supabase Auth.
-5. O robô busca as inscrições em `push_subscriptions` e exclui somente o endpoint de origem.
-6. Os demais celulares recebem o Web Push, mesmo usando o mesmo login.
-7. O payload leva o destino da reserva; ao tocar, o service worker abre ou foca o app e a tela daquela reserva aparece direto.
-8. Se um serviço de push responder que uma inscrição expirou ou não existe mais, o robô remove essa inscrição do banco.
+- Fluxo de cancelamento de reserva dentro do aplicativo;
+- aviso instantâneo de cancelamento;
+- acompanhamento contínuo dos avisos programados em operação real;
+- versionamento do serviço de notificações junto ao projeto;
+- atualização da interface em tempo real, sem depender de recarregamento manual.
 
-Se a chamada ao robô falhar, a reserva continua salva: o aviso é uma etapa posterior e não bloqueia o uso do app.
+## Uso interno
 
-### Aviso por horário
-
-1. O Cloudflare dispara o Worker pelo cron correspondente.
-2. O robô identifica a tarefa pelo cron recebido, não apenas pelo relógio do momento da execução. Isso evita trocar a tarefa se houver um pequeno atraso.
-3. Ele consulta as reservas no Supabase e ignora pets cuja retirada real já foi registrada em `retirado_em`.
-4. Monta o resumo, lembrete ou ocorrência conforme o horário.
-5. Envia o aviso para todos os celulares inscritos.
-6. Ao tocar, o app abre na aba **Reservas**.
-
-### Segurança
-
-- O login do app é feito pelo Supabase Auth.
-- A tabela `push_subscriptions` usa Row Level Security: um usuário autenticado só acessa os próprios registros.
-- O robô valida o token recebido antes de aceitar um aviso instantâneo.
-- As chaves privadas VAPID e a chave secreta do Supabase ficam somente como segredos criptografados no Cloudflare.
-- Nenhum segredo deve ser colocado neste repositório, no `index.html` ou no `sw.js`.
-- A chave pública VAPID pode ficar no app porque ela serve apenas para criar a inscrição push no navegador.
-
-## Histórico da implantação das notificações
-
-Em **22/12/2026**, as notificações foram implantadas e testadas em etapas:
-
-1. Criação da tabela `push_subscriptions` no Supabase.
-2. Criação da coluna `reservas.retirado_em` para marcar a retirada real.
-3. Publicação do botão de ativação e dos eventos de reserva nova, edição e saída registrada.
-4. Criação do Worker separado `agenda-miuky-notificacoes`.
-5. Cadastro das variáveis públicas e dos segredos do Supabase e do VAPID.
-6. Cadastro dos cinco cron triggers dos avisos por horário.
-7. Ativação das notificações nos celulares de Pedro e Agda.
-8. Correção para o login compartilhado: o aviso exclui o celular de origem pelo endpoint, não todos os aparelhos do mesmo usuário.
-9. Correção do botão para reconhecer a permissão existente ao reabrir o app.
-10. Correção do clique para abrir direto a reserva avisada, em vez da Home.
-
-### Testes já realizados
-
-- Pedro editou uma reserva e Agda recebeu o aviso instantâneo.
-- Agda editou a mesma reserva e Pedro recebeu o aviso instantâneo.
-- Depois de atualizar o app, o botão voltou sozinho para o estado **“Notificações ativadas neste celular ✓”**.
-- Agda tocou em uma notificação nova e o app abriu direto na reserva avisada.
-- A versão v7 do service worker foi conferida no site publicado.
-
-### Validação ainda pendente
-
-- Observar o primeiro resumo agendado das **7h30** chegando aos dois celulares.
-- Observar os demais avisos por horário em situações reais de entrada, saída e atraso.
-- Criar o fluxo de cancelamento de reserva no app para liberar o aviso de cancelamento já previsto no robô.
-
-## Solução de problemas
-
-### O botão voltou para “Ativar notificações”
-
-Atualize ou reabra o app uma vez. Se a permissão já estiver concedida, ele deve ressincronizar e mostrar o estado ativado. Se continuar pedindo ativação, confira nas configurações do navegador se as notificações do site estão permitidas.
-
-### A alteração foi salva, mas o outro celular não avisou
-
-Confira, nesta ordem:
-
-1. o outro celular está com as notificações ativadas no app;
-2. a permissão de notificações do navegador continua concedida;
-3. os dois celulares abriram a versão mais recente do app;
-4. o Worker `agenda-miuky-notificacoes` está publicado;
-5. as variáveis e os segredos do robô continuam cadastrados no Cloudflare.
-
-### O clique abriu a Home
-
-Isso indica versão antiga do app, do service worker ou do robô. Atualize o app nos dois celulares e confirme que o Worker de notificações está com a versão que envia o destino da reserva.
-
-### O site não pegou a versão nova depois do push
-
-Confira o `sw.js` publicado. Se a versão nova não estiver no ar, abra o projeto `agenda-miuky` no Cloudflare e clique em **“compilar novamente”**. Depois feche, reabra ou atualize o app no celular.
-
-## Limitações atuais
-
-- Ainda não existe botão ou fluxo de cancelar/excluir reserva no app.
-- O código do robô de notificações está publicado em um Worker separado e não está versionado neste repositório.
-- A sincronização entre celulares aparece ao atualizar o app; ela não é uma atualização em tempo real da tela já aberta.
-- Os avisos por horário dependem dos cron triggers e das inscrições push continuarem ativos no Cloudflare e nos celulares.
-
-## Autor
-
-Pedro Miranda — projeto criado para a operação real do Hotel & Day Care Pet Miuky.
+O Agenda Miuky é uma ferramenta de controle interno do Hotel & Day Care Pet Miuky, destinada exclusivamente aos donos do hotel. O repositório documenta a solução técnica desenvolvida para essa operação, sem disponibilizar acesso público ao sistema ou aos seus dados.
