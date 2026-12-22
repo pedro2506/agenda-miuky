@@ -882,8 +882,23 @@
     function showApp() {
       loginScreen.hidden = true;
       app.hidden = false;
-      openTab("home");
       sincronizarNotificacoes();
+
+      // Clique numa notificação: abre direto a reserva avisada, em vez da Home.
+      const params = new URLSearchParams(location.search);
+      const reservaId = params.get("reserva");
+      const aba = params.get("aba");
+      if (reservaId || aba) {
+        history.replaceState(null, "", location.pathname);
+      }
+      if (reservaId) {
+        openTab("reservas");
+        openEditReserva(reservaId);
+      } else if (aba && panels[aba]) {
+        openTab(aba);
+      } else {
+        openTab("home");
+      }
     }
 
     function openModal(html) {
