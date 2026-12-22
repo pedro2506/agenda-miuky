@@ -763,14 +763,23 @@
       }
     }
 
-    // Avisa o robô de notificações (não trava a tela se falhar)
-    function avisarRobo(evento, dados) {
+    // Avisa o robô de notificações (não trava a tela se falhar).
+    // Pedro e Agda usam o mesmo login, então o robô precisa saber qual
+    // celular fez a ação para avisar somente o outro aparelho.
+    async function avisarRobo(evento, dados) {
       try {
-        fetch("https://agenda-miuky-notificacoes.t3pedropaulo.workers.dev/api/notificar", {
+        let origemEndpoint = null;
+        try {
+          const reg = await navigator.serviceWorker?.ready;
+          const sub = await reg?.pushManager?.getSubscription();
+          origemEndpoint = sub?.endpoint || null;
+        } catch { /* segue sem identificar o aparelho */ }
+
+        await fetch("https://agenda-miuky-notificacoes.t3pedropaulo.workers.dev/api/notificar", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
-          body: JSON.stringify({ evento, ...dados })
-        }).catch(() => { });
+          body: JSON.stringify({ evento, ...dados, origem_endpoint: origemEndpoint })
+        });
       } catch { /* ignora */ }
     }
 
