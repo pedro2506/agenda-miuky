@@ -526,6 +526,10 @@
           <button class="btn btn--primary" type="button" id="addEntryBtn">+ Nova reserva</button>
           <button class="btn btn--gold" type="button" id="addExitBtn">Registrar saída</button>
         </div>
+        <div class="actions">
+          <button class="btn btn--ghost" type="button" id="pushBtn">Ativar notificações neste celular</button>
+        </div>
+        <div class="msg" id="pushMsg"></div>
         <h2 style="font-size:1rem;">No hotel agora</h2>
         <div id="homeList"></div>
       </section>
@@ -696,6 +700,78 @@
       if (!res.ok) throw new Error((await res.text()) || "Erro na API");
       const txt = await res.text();
       return txt ? JSON.parse(txt) : null;
+    }
+
+    // ---- Notificações no celular (Web Push) ----
+    const VAPID_PUBLIC_KEY = "BLMzpmql2lOETESbgif9_qh8z8sPojrNs6SB8lAyseoKjKFH2zT0Ar8RJjm08D43NFY9p9nobR1YQ-D37J0LEVw";
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function bufToBase64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function ativarNotificacoes() {
+      const msg = document.getElementById("pushMsg");
+      const btn = document.getElementById("pushBtn");
+      const mostrar = (t) => { if (msg) { msg.textContent = t; msg.classList.add("is-visible"); } };
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+          mostrar("Este aparelho/navegador não suporta notificação. Instale o app pela tela inicial e tente de novo.");
+          return;
+        }
+        const permissao = await Notification.requestPermission();
+        if (permissao !== "granted") {
+          mostrar("Permissão negada. Ative as notificações nas configurações do Chrome para este site.");
+          return;
+        }
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+        const json = sub.toJSON();
+        await api("push_subscriptions?on_conflict=endpoint", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify({
+            user_id: session.user.id,
+            endpoint: json.endpoint,
+            p256dh: json.keys.p256dh,
+            auth: json.keys.auth,
+            aparelho: navigator.userAgent.slice(0, 120),
+            atualizado_em: new Date().toISOString()
+          })
+        });
+        if (btn) btn.textContent = "Notificações ativadas neste celular ✓";
+        mostrar("Pronto! Este celular vai receber os avisos do hotel.");
+      } catch (err) {
+        mostrar("Não foi possível ativar: " + (err.message || err));
+      }
+    }
+
+    // Avisa o robô de notificações (não trava a tela se falhar)
+    function avisarRobo(evento, dados) {
+      try {
+        fetch("/api/notificar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
+          body: JSON.stringify({ evento, ...dados })
+        }).catch(() => { });
+      } catch { /* ignora */ }
     }
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1118,6 +1194,7 @@
 
           try {
             await api(`reservas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+            avisarRobo("reserva_editada", { reserva_id: id, entrada: patch.entrada, saida: patch.saida });
             closeModal();
             openTab(currentTab);
           } catch (err) {
@@ -1660,7 +1737,7 @@
             await api(`pets?id=eq.${pet.id}`, { method: "PATCH", body: JSON.stringify({ porte }) });
           }
 
-          await api("reservas", {
+          const novaReserva = (await api("reservas", {
             method: "POST",
             body: JSON.stringify({
               pet_id: pet.id,
@@ -1672,6 +1749,12 @@
               valor_combinado: valor !== "" ? Number(valor) : null,
               valor_diaria_especial: diariaEsp !== "" ? Number(diariaEsp) : null
             })
+          }))?.[0];
+
+          avisarRobo("reserva_nova", {
+            reserva_id: novaReserva?.id || null,
+            pet: petNome, tutor: tutorNome, tipo,
+            entrada, saida: saida || null
           });
 
           closeModal();
@@ -1762,6 +1845,7 @@
       try {
         const saida = when ? (when.length === 16 ? when + ":00" : when) : new Date().toISOString();
         await api(`reservas?id=eq.${reservaId}`, { method: "PATCH", body: JSON.stringify({ saida }) });
+        avisarRobo("saida_registrada", { reserva_id: reservaId, saida });
         closeModal();
         loadHome();
         if (recarregarLista) openExitModal();
@@ -1871,6 +1955,8 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
+
+    document.getElementById("pushBtn")?.addEventListener("click", ativarNotificacoes);
   </script>
 </body>
 

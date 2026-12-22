@@ -1,4 +1,4 @@
-const CACHE = "agenda-miuky-v1";
+const CACHE = "agenda-miuky-v2";
 const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -25,5 +25,34 @@ self.addEventListener("fetch", (event) => {
       }
       return res;
     }).catch(() => caches.match("/index.html")))
+  );
+});
+
+// ---- Notificações no celular (Web Push) ----
+self.addEventListener("push", (event) => {
+  let dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch { dados = { corpo: event.data ? event.data.text() : "" }; }
+  const titulo = dados.titulo || "Hotel Pet Miuky";
+  event.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: dados.corpo || "",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: dados.tag || "miuky",
+      data: { url: dados.url || "/" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((lista) => {
+      for (const c of lista) {
+        if ("focus" in c) { c.navigate(url); return c.focus(); }
+      }
+      return clients.openWindow(url);
+    })
   );
 });
