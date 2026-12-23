@@ -1035,13 +1035,13 @@
         let rows = [];
         try {
           rows = await api(
-            `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&or=${filtroOr}&order=entrada.asc&limit=500`
+            `reservas?select=id,entrada,saida,cancelada_em,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&cancelada_em=is.null&entrada=lte.${fimISO}&or=${filtroOr}&order=entrada.asc&limit=500`
           ) || [];
         } catch (e) {
           rows = await api(
-            `reservas?select=id,entrada,saida,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&entrada=lte.${fimISO}&order=entrada.asc&limit=500`
+            `reservas?select=id,entrada,saida,cancelada_em,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&cancelada_em=is.null&entrada=lte.${fimISO}&order=entrada.asc&limit=500`
           ) || [];
-          rows = rows.filter(r => !r.saida || (r.saida || "").slice(0, 10) >= hojeISO);
+          rows = rows.filter(r => !r.cancelada_em && (!r.saida || (r.saida || "").slice(0, 10) >= hojeISO));
         }
 
         const dias = [];
@@ -1232,13 +1232,31 @@
             </div>
             <div class="msg msg--error" id="editReservaMsg"></div>
             <div class="modal-actions">
-              <button type="button" class="btn btn--ghost" id="cancelEditReserva">Cancelar</button>
+              <button type="button" class="btn btn--danger" id="cancelReservaBtn">Cancelar reserva</button>
+              <button type="button" class="btn btn--ghost" id="cancelEditReserva">Fechar</button>
               <button type="submit" class="btn btn--primary">Salvar</button>
             </div>
           </form>
         `);
 
         document.getElementById("cancelEditReserva").addEventListener("click", closeModal);
+
+        document.getElementById("cancelReservaBtn").addEventListener("click", async () => {
+          const errEl = document.getElementById("editReservaMsg");
+          if (!confirm("Cancelar esta reserva? Ela sai da agenda, do calendário e da ocupação, mas o histórico fica guardado.")) return;
+          try {
+            await api(`reservas?id=eq.${id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ cancelada_em: new Date().toISOString() })
+            });
+            avisarRobo("reserva_cancelada", { reserva_id: id });
+            closeModal();
+            openTab(currentTab);
+          } catch (err) {
+            errEl.textContent = err.message || "Erro ao cancelar a reserva.";
+            errEl.classList.add("is-visible");
+          }
+        });
 
         document.getElementById("editReservaForm").addEventListener("submit", async (ev) => {
           ev.preventDefault();
@@ -1497,7 +1515,7 @@
       const el = document.getElementById("calendarioList");
       empty(el, "Carregando...");
       try {
-        const rows = await api("reservas?select=id,entrada,saida,porte,tipo_servico,pets(nome,porte)&order=entrada.asc&limit=200");
+        const rows = await api("reservas?select=id,entrada,saida,cancelada_em,porte,tipo_servico,pets(nome,porte)&cancelada_em=is.null&order=entrada.asc&limit=500");
 
         const start = new Date();
         start.setHours(0, 0, 0, 0);
