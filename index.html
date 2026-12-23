@@ -837,6 +837,21 @@
       return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
+    function fmtSaidaPrevista(v) {
+      const d = parseDT(v);
+      if (!d) return "—";
+      if (d.getHours() === 0 && d.getMinutes() === 0) d.setHours(17, 0, 0, 0);
+      return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function toInputSaida(v) {
+      const d = parseDT(v);
+      if (!d) return "";
+      if (d.getHours() === 0 && d.getMinutes() === 0) d.setHours(17, 0, 0, 0);
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+    }
+
     function fmtDate(v) {
       if (!v) return "—";
       const d = new Date(v.includes("T") ? v : v + "T12:00:00");
@@ -1002,7 +1017,7 @@
                 <div class="card-title">${esc(r.pet)}</div>
                 <div class="card-meta">Tutor: ${esc(r.tutor || "—")}</div>
                 <div class="card-meta">Entrada: ${esc(fmtDateTime(r.entrada))}</div>
-                <div class="card-meta">Saída prevista: ${r.saida ? esc(fmtDateTime(r.saida)) : "<em>em aberto</em>"}</div>
+                <div class="card-meta">Saída prevista: ${r.saida ? esc(fmtSaidaPrevista(r.saida)) : "<em>em aberto</em>"}</div>
               </div>
               <div style="text-align:right;">
                 <span class="pill">${esc(porteLabel(r.porte))}</span><br>
@@ -1234,7 +1249,7 @@
             </div>
             <div class="field">
               <label for="erSaida">Saída (vazio = em aberto)</label>
-              <input id="erSaida" type="datetime-local" value="${toInputDT(r.saida)}" />
+              <input id="erSaida" type="datetime-local" value="${toInputSaida(r.saida)}" />
             </div>
             <div class="field">
               <label for="erValor">Valor combinado (R$)</label>
