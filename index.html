@@ -1061,6 +1061,7 @@
 
           const entram = rows.filter((r) => (r.entrada || "").slice(0, 10) === ds);
           const saem = rows.filter((r) => r.saida && (r.saida || "").slice(0, 10) === ds && !r.retirado_em);
+          const jaSairam = rows.filter((r) => r.retirado_em && String(r.retirado_em).slice(0, 10) === ds);
           const naCasa = rows.filter((r) => {
             const ent = (r.entrada || "").slice(0, 10);
             const sai = r.saida ? (r.saida || "").slice(0, 10) : null;
@@ -1073,7 +1074,7 @@
             ocupa[encaixa(r.porte)]++;
           });
 
-          return { d, ds, entram, saem, naCasa, ocupa };
+          return { d, ds, entram, saem, jaSairam, naCasa, ocupa };
         });
 
         const hojeBloco = dayBlocks[0];
@@ -1164,6 +1165,13 @@
             linhas.push(`
               <div class="bloco-label bloco-sai">🟠 SAI (${bloco.saem.length})</div>
               ${bloco.saem.map(cardReserva).join("")}
+            `);
+          }
+
+          if (bloco.jaSairam.length > 0) {
+            linhas.push(`
+              <div class="bloco-label">✅ JÁ SAÍRAM (${bloco.jaSairam.length})</div>
+              ${bloco.jaSairam.map(cardReserva).join("")}
             `);
           }
 
