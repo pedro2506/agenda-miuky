@@ -1,4 +1,4 @@
-const CACHE = "agenda-miuky-v8";
+const CACHE = "agenda-miuky-v9";
 const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
