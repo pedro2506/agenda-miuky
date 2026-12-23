@@ -862,6 +862,12 @@
       return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
     }
 
+    function agoraLocalInput() {
+      const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
+    }
+
     function toInputDT(v) {
       const d = parseDT(v);
       if (!d) return "";
@@ -1923,7 +1929,7 @@
               <form id="exitDateForm">
                 <div class="field">
                   <label for="exitWhen">Data e hora da saída</label>
-                  <input id="exitWhen" type="datetime-local" value="${isoNowLocal()}" required />
+                  <input id="exitWhen" type="datetime-local" value="${agoraLocalInput()}" required />
                 </div>
                 <div class="modal-actions">
                   <button type="button" class="btn btn--ghost" id="cancelExitDate">Cancelar</button>
