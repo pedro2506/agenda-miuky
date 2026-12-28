@@ -1052,7 +1052,8 @@
         const hojeISO = ymd(hoje);
         const fimISO = ymd(fim);
 
-        const filtroOr = encodeURIComponent(`(saida.is.null,saida.gte.${hojeISO})`);
+        const seteDiasAtras = new Date(hoje); seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
+        const filtroOr = encodeURIComponent(`(saida.is.null,saida.gte.${ymd(seteDiasAtras)})`);
         let rows = [];
         try {
           rows = await api(
@@ -1062,7 +1063,7 @@
           rows = await api(
             `reservas?select=id,entrada,saida,retirado_em,cancelada_em,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&cancelada_em=is.null&entrada=lte.${fimISO}&order=entrada.asc&limit=500`
           ) || [];
-          rows = rows.filter(r => !r.cancelada_em && (!r.saida || (r.saida || "").slice(0, 10) >= hojeISO));
+          rows = rows.filter(r => !r.cancelada_em && (!r.saida || (r.saida || "").slice(0, 10) >= ymd(seteDiasAtras)));
         }
 
         const dias = [];
@@ -1155,13 +1156,20 @@
                 <button class="btn btn--ghost edit-reserva" data-id="${esc(r.id)}">Editar</button>
                 <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
                 ${tel ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-                ${tel && r.saida && String(r.saida).slice(0, 10) < ymd(new Date()) ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}?text=${encodeURIComponent(`Oi, ${tutor}! Obrigado pela confiança em deixar ${pet} com a gente no Hotel Pet Miuky 🐾 Foi um prazer cuidar dele(a)!\n\nSe puder, deixa uma avaliação pra gente no Google? Leva um minutinho e ajuda muito outras famílias a conhecerem nosso trabalho: https://g.page/r/CShigdZeEnRXEAE/review\n\nObrigado de coração! 💖`)}" target="_blank" rel="noopener">⭐ Avaliação</a>` : ""}
+                ${tel && r.saida && String(r.saida).slice(0, 10) <= ymd(new Date()) ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}?text=${encodeURIComponent(`Oi, ${tutor}! Obrigado pela confiança em deixar ${pet} com a gente no Hotel Pet Miuky 🐾 Foi um prazer cuidar dele(a)!\n\nSe puder, deixa uma avaliação pra gente no Google? Leva um minutinho e ajuda muito outras famílias a conhecerem nosso trabalho: https://g.page/r/CShigdZeEnRXEAE/review\n\nObrigado de coração! 💖`)}" target="_blank" rel="noopener">⭐ Avaliação</a>` : ""}
               </div>
             </div>
           `;
         };
 
-        el.innerHTML = resumoHTML + dayBlocks.map((bloco, idx) => {
+        const recentes = rows.filter(r => r.saida && String(r.saida).slice(0, 10) < hojeISO);
+        const recentesHTML = recentes.length ? `
+          <div class="timeline-dia">
+            <div class="timeline-titulo">⭐ SAÍRAM NOS ÚLTIMOS 7 DIAS — pedir avaliação</div>
+            ${recentes.map(cardReserva).join("")}
+          </div>` : "";
+
+        el.innerHTML = resumoHTML + recentesHTML + dayBlocks.map((bloco, idx) => {
           const titulo = formatarDia(bloco.d, idx);
           const linhas = [];
 
