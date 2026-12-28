@@ -1155,6 +1155,7 @@
                 <button class="btn btn--ghost edit-reserva" data-id="${esc(r.id)}">Editar</button>
                 <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
                 ${tel ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+                ${tel && r.saida && String(r.saida).slice(0, 10) < ymd(new Date()) ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}?text=${encodeURIComponent(`Oi, ${tutor}! Obrigado pela confiança em deixar ${pet} com a gente no Hotel Pet Miuky 🐾 Foi um prazer cuidar dele(a)!\n\nSe puder, deixa uma avaliação pra gente no Google? Leva um minutinho e ajuda muito outras famílias a conhecerem nosso trabalho: https://g.page/r/CShigdZeEnRXEAE/review\n\nObrigado de coração! 💖`)}" target="_blank" rel="noopener">⭐ Avaliação</a>` : ""}
               </div>
             </div>
           `;
