@@ -1004,6 +1004,19 @@
       return `${y}-${m}-${dd}`;
     };
 
+    // Valor pela tabela quando o campo fica vazio: diárias inclusivas
+    // (entrada e saída contam). Hospedagem P 50, M/G 55; Day Care P 40, M/G 44.
+    const valorTabela = (entrada, saida, porte, tipo, diariaEsp) => {
+      if (!entrada || !saida) return null;
+      const d1 = new Date(String(entrada).slice(0,10) + "T12:00:00");
+      const d2 = new Date(String(saida).slice(0,10) + "T12:00:00");
+      const dias = Math.round((d2 - d1) / 86400000) + 1;
+      if (!(dias > 0)) return null;
+      if (diariaEsp) return dias * Number(diariaEsp);
+      const tabela = tipo === "Day Care" ? { P: 40, M: 44, G: 44 } : { P: 50, M: 55, G: 55 };
+      return dias * (tabela[(porte || "P").toUpperCase()] || tabela.P);
+    };
+
     async function loadHome() {
       const el = document.getElementById("homeList");
       empty(el, "Carregando...");
@@ -1329,7 +1342,7 @@
             porte: document.getElementById("erPorte").value,
             entrada: entrada.length === 16 ? entrada + ":00" : entrada,
             saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
-            valor_combinado: valor !== "" ? Number(valor) : null,
+            valor_combinado: valor !== "" ? Number(valor) : valorTabela(entrada, saida, document.getElementById("erPorte").value, document.getElementById("erTipo").value, diaria),
             valor_diaria_especial: diaria !== "" ? Number(diaria) : null,
             valor_pago: pago !== "" ? Number(pago) : 0,
             observacoes: document.getElementById("erObs").value.trim() || null
@@ -1891,7 +1904,7 @@
               entrada: entrada.length === 16 ? entrada + ":00" : entrada,
               saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
               porte,
-              valor_combinado: valor !== "" ? Number(valor) : null,
+              valor_combinado: valor !== "" ? Number(valor) : valorTabela(entrada, saida, porte, tipo, diariaEsp),
               valor_diaria_especial: diariaEsp !== "" ? Number(diariaEsp) : null
             })
           }))?.[0];
