@@ -1057,7 +1057,7 @@
         let rows = [];
         try {
           rows = await api(
-            `reservas?select=id,entrada,saida,retirado_em,cancelada_em,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&cancelada_em=is.null&entrada=lte.${fimISO}&or=${filtroOr}&order=entrada.asc&limit=500`
+            `reservas?select=id,entrada,saida,retirado_em,cancelada_em,avaliacao_pedida_em,porte,tipo_servico,valor_combinado,valor_pago,valor_diaria_especial,observacoes,pets(nome),tutores(nome,telefone)&cancelada_em=is.null&entrada=lte.${fimISO}&or=${filtroOr}&order=entrada.asc&limit=500`
           ) || [];
         } catch (e) {
           rows = await api(
@@ -1156,20 +1156,20 @@
                 <button class="btn btn--ghost edit-reserva" data-id="${esc(r.id)}">Editar</button>
                 <button class="btn btn--ghost pay-reserva" data-id="${esc(r.id)}">Registrar pagamento</button>
                 ${tel ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-                ${tel && r.saida && String(r.saida).slice(0, 10) <= ymd(new Date()) ? `<a class="btn btn--ghost" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}?text=${encodeURIComponent(`Oi, ${tutor}! Obrigado pela confiança em deixar ${pet} com a gente no Hotel Pet Miuky 🐾 Foi um prazer cuidar dele(a)!\n\nSe puder, deixa uma avaliação pra gente no Google? Leva um minutinho e ajuda muito outras famílias a conhecerem nosso trabalho: https://g.page/r/CShigdZeEnRXEAE/review\n\nObrigado de coração! 💖`)}" target="_blank" rel="noopener">⭐ Avaliação</a>` : ""}
+                ${tel && r.saida && String(r.saida).slice(0, 10) <= ymd(new Date()) ? `<a class="btn btn--ghost avaliacao-btn" data-id="${esc(r.id)}" href="https://wa.me/${encodeURIComponent(tel.replace(/\D/g, ""))}?text=${encodeURIComponent(`Oi, ${tutor}! Obrigado pela confiança em deixar ${pet} com a gente no Hotel Pet Miuky 🐾 Foi um prazer cuidar dele(a)!\n\nSe puder, deixa uma avaliação pra gente no Google? Leva um minutinho e ajuda muito outras famílias a conhecerem nosso trabalho: https://g.page/r/CShigdZeEnRXEAE/review\n\nObrigado de coração! 💖`)}" target="_blank" rel="noopener">⭐ Avaliação</a>` : ""}
               </div>
             </div>
           `;
         };
 
-        const recentes = rows.filter(r => r.saida && String(r.saida).slice(0, 10) < hojeISO);
+        const recentes = rows.filter(r => r.saida && String(r.saida).slice(0, 10) < hojeISO && !r.avaliacao_pedida_em);
         const recentesHTML = recentes.length ? `
-          <div class="timeline-dia">
-            <div class="timeline-titulo">⭐ SAÍRAM NOS ÚLTIMOS 7 DIAS — pedir avaliação</div>
+          <details class="timeline-dia">
+            <summary class="timeline-titulo" style="cursor:pointer;">⭐ SAÍRAM NOS ÚLTIMOS 7 DIAS (${recentes.length}) — pedir avaliação</summary>
             ${recentes.map(cardReserva).join("")}
-          </div>` : "";
+          </details>` : "";
 
-        el.innerHTML = resumoHTML + recentesHTML + dayBlocks.map((bloco, idx) => {
+        el.innerHTML = resumoHTML + dayBlocks.map((bloco, idx) => {
           const titulo = formatarDia(bloco.d, idx);
           const linhas = [];
 
@@ -1214,7 +1214,7 @@
               <div class="timeline-titulo">${esc(titulo)}</div>
               ${linhas.join("")}
             </div>
-          `;
+          ` + (idx === 0 ? recentesHTML : "");
         }).join("");
 
         el.querySelectorAll(".edit-reserva").forEach(btn => {
@@ -1222,6 +1222,17 @@
         });
         el.querySelectorAll(".pay-reserva").forEach(btn => {
           btn.addEventListener("click", () => openPayReserva(btn.dataset.id));
+        });
+        el.querySelectorAll(".avaliacao-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            try {
+              await api(`reservas?id=eq.${encodeURIComponent(btn.dataset.id)}`, {
+                method: "PATCH",
+                body: JSON.stringify({ avaliacao_pedida_em: new Date().toISOString() })
+              });
+            } catch (e) { /* sem a coluna, a lista só não sincroniza */ }
+            setTimeout(loadReservas, 500);
+          });
         });
       } catch (err) {
         empty(el, "Não foi possível carregar: " + err.message);
