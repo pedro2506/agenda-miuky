@@ -1,4 +1,4 @@
-const CACHE = "agenda-miuky-v18";
+const CACHE = "agenda-miuky-v19";
 const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,13 +18,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((resp) => resp || fetch(event.request).then((res) => {
+    fetch(event.request).then((res) => {
       if (res && res.status === 200 && res.type === "basic") {
         const copia = res.clone();
         caches.open(CACHE).then((c) => c.put(event.request, copia));
       }
       return res;
-    }).catch(() => caches.match("/index.html")))
+    }).catch(() => caches.match(event.request).then((r) => r || caches.match("/index.html")))
   );
 });
 
