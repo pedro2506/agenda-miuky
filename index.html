@@ -1353,7 +1353,7 @@
             observacoes: document.getElementById("erObs").value.trim() || null
           };
           // Reabrir a reserva para uma data futura (ou sem saída) limpa a retirada anterior.
-          if (!patch.saida || patch.saida.slice(0, 10) > ymd(new Date())) patch.retirado_em = null;
+          if (!patch.saida || patch.saida.slice(0, 10) >= ymd(new Date())) patch.retirado_em = null;
 
           try {
             await api(`reservas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
