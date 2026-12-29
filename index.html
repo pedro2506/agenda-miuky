@@ -1101,7 +1101,7 @@
 
           const entram = rows.filter((r) => (r.entrada || "").slice(0, 10) === ds);
           const saem = rows.filter((r) => r.saida && (r.saida || "").slice(0, 10) === ds && !r.retirado_em);
-          const jaSairam = rows.filter((r) => r.retirado_em && String(r.retirado_em).slice(0, 10) === ds);
+          const jaSairam = ds === hojeISO ? rows.filter((r) => r.retirado_em && String(r.retirado_em).slice(0, 10) === ds) : [];
           const naCasa = rows.filter((r) => {
             const ent = (r.entrada || "").slice(0, 10);
             const sai = r.saida ? (r.saida || "").slice(0, 10) : null;
