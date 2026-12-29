@@ -1180,7 +1180,10 @@
           `;
         };
 
-        const recentes = rows.filter(r => r.saida && String(r.saida).slice(0, 10) < hojeISO && !r.avaliacao_pedida_em);
+        const limite90 = new Date(Date.now() - 90*864e5).toISOString();
+        const telDe = r => String(r.tutores?.telefone || "").replace(/\D/g, "");
+        const pedidosRecentes = new Set(rows.filter(r => r.avaliacao_pedida_em && r.avaliacao_pedida_em > limite90).map(telDe).filter(Boolean));
+        const recentes = rows.filter(r => r.saida && String(r.saida).slice(0, 10) < hojeISO && !r.avaliacao_pedida_em && !pedidosRecentes.has(telDe(r)));
         const recentesHTML = recentes.length ? `
           <details class="timeline-dia">
             <summary class="timeline-titulo" style="cursor:pointer;">⭐ SAÍRAM NOS ÚLTIMOS 7 DIAS (${recentes.length}) — pedir avaliação</summary>
