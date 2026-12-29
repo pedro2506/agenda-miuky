@@ -1345,8 +1345,8 @@
           const patch = {
             tipo_servico: document.getElementById("erTipo").value,
             porte: document.getElementById("erPorte").value,
-            entrada: entrada.length === 16 ? entrada + ":00" : entrada,
-            saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
+            entrada: entrada.length === 16 ? entrada + ":00-03:00" : entrada,
+            saida: saida ? (saida.length === 16 ? saida + ":00-03:00" : saida) : null,
             valor_combinado: valor !== "" ? Number(valor) : valorTabela(entrada, saida, document.getElementById("erPorte").value, document.getElementById("erTipo").value, diaria),
             valor_diaria_especial: diaria !== "" ? Number(diaria) : null,
             valor_pago: pago !== "" ? Number(pago) : 0,
@@ -1906,8 +1906,8 @@
               pet_id: pet.id,
               tutor_id: tutor.id,
               tipo_servico: tipo,
-              entrada: entrada.length === 16 ? entrada + ":00" : entrada,
-              saida: saida ? (saida.length === 16 ? saida + ":00" : saida) : null,
+              entrada: entrada.length === 16 ? entrada + ":00-03:00" : entrada,
+              saida: saida ? (saida.length === 16 ? saida + ":00-03:00" : saida) : null,
               porte,
               valor_combinado: valor !== "" ? Number(valor) : valorTabela(entrada, saida, porte, tipo, diariaEsp),
               valor_diaria_especial: diariaEsp !== "" ? Number(diariaEsp) : null
