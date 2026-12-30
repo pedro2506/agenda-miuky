@@ -1,4 +1,4 @@
-const CACHE = "agenda-miuky-v24";
+const CACHE = "agenda-miuky-v25";
 const ASSETS = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -17,6 +17,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (new URL(event.request.url).origin !== self.location.origin) return; // API sempre direto da rede
   event.respondWith(
     fetch(event.request).then((res) => {
       if (res && res.status === 200 && res.type === "basic") {

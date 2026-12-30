@@ -687,6 +687,7 @@
       if (isExpired()) await tryRefresh();
 
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        cache: "no-store",
         ...options,
         headers: {
           apikey: SUPABASE_KEY,
@@ -994,6 +995,26 @@
       btn.addEventListener("click", () => openTab(btn.dataset.tab));
     });
 
+    // Sincronização entre celulares: recarrega a aba aberta ao voltar ao app
+    // e a cada 20s com a tela visível, sem piscar "Carregando...".
+    let atualizando=false;
+    async function atualizarAtual(){
+      if(atualizando || document.hidden || !session || !modalBackdrop.hidden) return;
+      atualizando=true;
+      try{
+        if(currentTab==="home") await loadHome(true);
+        else if(currentTab==="reservas") await loadReservas(true);
+        else if(currentTab==="pets") await loadPets(true);
+        else if(currentTab==="tutores") await loadTutores(true);
+        else if(currentTab==="calendario") await loadCalendario(true);
+        else if(currentTab==="bloqueios") await loadBloqueios(true);
+      } finally { atualizando=false; }
+    }
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden) atualizarAtual(); });
+    window.addEventListener("focus",atualizarAtual);
+    window.addEventListener("pageshow",atualizarAtual);
+    setInterval(atualizarAtual,20000);
+
     const porteLabel = (p) => p === "P" ? "Pequeno (P)" : p === "M" ? "Médio (M)" : p === "G" ? "Grande (G)" : "—";
     const porteShort = (p) => p === "P" ? "P" : p === "M" ? "M" : p === "G" ? "G" : "?";
 
@@ -1022,11 +1043,15 @@
       return total;
     };
 
-    async function loadHome() {
+    async function loadHome(silencioso=false) {
       const el = document.getElementById("homeList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
       try {
-        const rows = await api("v_ocupacao_hoje?presente_agora=eq.true&select=*");
+        const agoraISO = encodeURIComponent(new Date().toISOString());
+        const inicioHoje = new Date(); inicioHoje.setHours(0,0,0,0);
+        const filtroSaida = encodeURIComponent(`(saida.is.null,saida.gte.${inicioHoje.toISOString()})`);
+        const bruto = await api(`reservas?select=id,entrada,saida,porte,tipo_servico,pets(nome),tutores(nome)&cancelada_em=is.null&retirado_em=is.null&entrada=lte.${agoraISO}&or=${filtroSaida}&order=entrada.asc&limit=500`) || [];
+        const rows = bruto.map(r=>({reserva_id:r.id,pet:r.pets?.nome||"—",tutor:r.tutores?.nome,entrada:r.entrada,saida:r.saida,porte:r.porte,tipo_servico:r.tipo_servico})).sort((a,b)=>String(a.pet).localeCompare(String(b.pet),"pt-BR"));
         if (!rows || rows.length === 0) { empty(el, "Nenhum pet no hotel agora."); return; }
         el.innerHTML = rows.map(r => `
           <div class="card">
@@ -1056,9 +1081,9 @@
       }
     }
 
-    async function loadReservas() {
+    async function loadReservas(silencioso=false) {
       const el = document.getElementById("reservasList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
 
       try {
         const hoje = new Date();
@@ -1414,9 +1439,9 @@
       }
     }
 
-    async function loadPets() {
+    async function loadPets(silencioso=false) {
       const el = document.getElementById("petsList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
       try {
         const rows = await api("pets?select=*,tutores(nome)&order=nome.asc");
         if (!rows || rows.length === 0) { empty(el, "Nenhum pet cadastrado."); return; }
@@ -1510,9 +1535,9 @@
       }
     }
 
-    async function loadTutores() {
+    async function loadTutores(silencioso=false) {
       const el = document.getElementById("tutoresList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
       try {
         const rows = await api("tutores?select=*&order=nome.asc");
         if (!rows || rows.length === 0) { empty(el, "Nenhum tutor cadastrado."); return; }
@@ -1589,9 +1614,9 @@
       }
     }
 
-    async function loadCalendario() {
+    async function loadCalendario(silencioso=false) {
       const el = document.getElementById("calendarioList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
       try {
         const rows = await api("reservas?select=id,entrada,saida,retirado_em,cancelada_em,porte,tipo_servico,pets(nome,porte)&cancelada_em=is.null&order=entrada.asc&limit=500");
 
@@ -1645,9 +1670,9 @@
       }
     }
 
-    async function loadBloqueios() {
+    async function loadBloqueios(silencioso=false) {
       const el = document.getElementById("bloqueiosList");
-      empty(el, "Carregando...");
+      if(!silencioso) empty(el, "Carregando...");
       try {
         const rows = await api("bloqueios?select=*&order=data_inicio.asc");
         if (!rows || rows.length === 0) { empty(el, "Nenhum bloqueio cadastrado."); return; }
